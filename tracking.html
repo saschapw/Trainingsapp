@@ -17,18 +17,18 @@
   --recovery:#2E6F72;--recovery-soft:#E4F0EF;
   --load:#9A6B12;--load-soft:#F3EBD8;
   --pos:#3C7A33;--neg:#B23A2E;--neg-soft:#F6E3E0;
-  --focus-bg:#F1F2EC;--accent2:#7A4FB0;--accent2-soft:#EFE8F7;
+  --focus-bg:#F1F2EC;--accent2:#7A4FB0;--accent2-soft:#EFE8F7;--sug:#2F6DB5;--sug-soft:#E2EDFA;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --paper:#14150F;--panel:#1C1E17;--ink:#ECEDE4;--muted:#9DA294;--faint:#71766A;--line:#2C2E25;--line-strong:#3A3D31;
   --recovery:#5FB3B4;--recovery-soft:#17322E;--load:#D9A54A;--load-soft:#332812;--pos:#6FB85F;--neg:#E4675A;--neg-soft:#3A1E1A;
-  --focus-bg:#20221A;--accent2:#B79BE0;--accent2-soft:#241A33;}}
+  --focus-bg:#20221A;--accent2:#B79BE0;--accent2-soft:#241A33;--sug:#7DB0EA;--sug-soft:#16273D;}}
 :root[data-theme="dark"]{
   --paper:#14150F;--panel:#1C1E17;--ink:#ECEDE4;--muted:#9DA294;--faint:#71766A;--line:#2C2E25;--line-strong:#3A3D31;
   --recovery:#5FB3B4;--recovery-soft:#17322E;--load:#D9A54A;--load-soft:#332812;--pos:#6FB85F;--neg:#E4675A;--neg-soft:#3A1E1A;
-  --focus-bg:#20221A;--accent2:#B79BE0;--accent2-soft:#241A33;}
+  --focus-bg:#20221A;--accent2:#B79BE0;--accent2-soft:#241A33;--sug:#7DB0EA;--sug-soft:#16273D;}
 *{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{margin:0;background:var(--paper);color:var(--ink)}
@@ -219,6 +219,19 @@ table.log tr.det td{background:var(--focus-bg);font-size:12px;color:var(--muted)
 button.x{border:0;background:none;color:var(--faint);font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
 .ftag{padding:6px 12px;border-radius:14px;border:1px solid var(--line-strong);background:transparent;font-size:12.5px;cursor:pointer;color:var(--muted);min-height:34px}
 .ftag.on{border-color:var(--recovery);background:var(--recovery-soft);color:var(--recovery);font-weight:600}
+.ftag small{font-size:10.5px;opacity:.7;margin-left:4px;font-weight:600}
+.tgroup{margin-top:6px}.tgroup:first-child{margin-top:0}
+.tglab{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:2px 0 5px}
+.tgset{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.tagpill{display:inline-flex;align-items:center;gap:2px}
+.scale.s4{grid-template-columns:repeat(4,1fr)}
+.scale button{position:relative}
+.scale button.sug{background:var(--sug-soft);border-color:var(--sug);box-shadow:0 0 0 1px var(--sug) inset}
+.scale button.sug b{color:var(--sug)}
+.scale button i{display:block;font-style:normal;font-size:10px;font-weight:700;color:var(--sug);letter-spacing:.02em;margin-top:1px}
+.scale button[aria-pressed="true"] i{color:#fff;opacity:.85}
+.scalewait{border:1px dashed var(--line-strong);border-radius:10px;padding:10px 12px;margin:0}
+.linkbtn{background:none;border:0;padding:0;color:var(--recovery);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .ftag.add{border-style:dashed}
 #toast .undo{margin-left:12px;background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;pointer-events:auto}
 #toast.on{pointer-events:auto}
@@ -286,8 +299,10 @@ const LS_STATE="tracking.state.v2", LS_GOALS="tracking.goals.v1", LS_UI="trackin
 
 /* ---- aus dem Training Monitor ---- */
 const SESS_SPORTS=[["climb","Klettern"],["kick","Kickbox"],["other","Sonstiges"]];
-const SESS_INT_LABELS={1:"sehr leicht",2:"leicht",3:"moderat",4:"hart",5:"maximal"};
-const SESS_VOL_LABELS={1:"sehr wenig",2:"wenig",3:"mittel",4:"viel",5:"sehr viel"};
+/* Skala 1–4 (bis Nov 2026: 1–5 – alte Werte werden einmalig umgerechnet, s. OLD5_TO_4) */
+const SESS_INT_LABELS={1:"leicht",2:"moderat",3:"hart",4:"maximal"};
+const SESS_VOL_LABELS={1:"wenig",2:"mittel",3:"viel",4:"sehr viel"};
+const OLD5_TO_4={1:1,2:1,3:2,4:3,5:4};
 const MEAS_PHASES=["vor Training","nach Training","in Training","Ruhetag"];
 /* STR_CATS wie im Monitor; „Griffkraft“ ergänzt, weil die Planung einen Bereich Kraft · Griffkraft hat */
 const STR_CATS=[["hinge","Hinge"],["squat","Squat"],["push","Oberkörper Push"],["pull","Oberkörper Pull"],["grip","Griffkraft"],["other","Sonstiges"]];
@@ -336,7 +351,14 @@ function emptyState(){return {
   sessions:[], str:[], strExercises:[], strMaterials:[], strLocations:[], measures:[], jumps:[], weight:[], weekChecks:[], planNotes:[], gripTrain:[],
   settings:{reflection:{climb:[],kick:[],other:[]},focusTags:{climb:[],kick:[],other:[]},defaultBodyweight:null,weekCats:{},gripPresets:[]},
   meta:{dirty:false,lastSaved:null,fileStamp:null}};}
-function normState(x){const e=emptyState();x=Object.assign(e,x||{});x.settings=Object.assign(e.settings,x.settings||{});
+function normState(x){const e=emptyState();const raw=(x&&x.settings)||{};x=Object.assign(e,x||{});x.settings=Object.assign(emptyState().settings,raw);
+  /* Tag-Gruppen (mit Vorschlag Intensität/Volumen); alte flache Fokus-Tags werden zur Gruppe „Fokus“ bzw. „Sportart“ */
+  const tg=raw.tagGroups||{};x.settings.tagGroups={};
+  SESS_SPORTS.forEach(([k])=>{if(Array.isArray(tg[k]))x.settings.tagGroups[k]=tg[k];else{const names=(raw.focusTags&&raw.focusTags[k])||[];
+    x.settings.tagGroups[k]=names.length?[{id:uid("tg"),name:k==="other"?"Sportart":"Fokus",tags:names.map(n=>({name:n,i:null,v:null}))}]:[];}});
+  /* Skala 1–5 → 1–4 (einmalig) */
+  if(raw.scale!==4){(x.sessions||[]).forEach(z=>{if(z.intensity)z.intensity=OLD5_TO_4[z.intensity]||Math.min(4,z.intensity);if(z.volume)z.volume=OLD5_TO_4[z.volume]||Math.min(4,z.volume);});}
+  x.settings.scale=4;
   ["reflection","focusTags"].forEach(k=>{x.settings[k]=Object.assign({climb:[],kick:[],other:[]},x.settings[k]||{});});
   x.meta=Object.assign(emptyState().meta,x.meta||{});return x;}
 let S=normState(lsGet(LS_STATE));
@@ -388,7 +410,13 @@ function strExAvailableAt_(ex,loc){if(!loc)return true;const have=new Set(loc.ma
 /* Sessions */
 const sessionsForSport_=sp=>S.sessions.filter(x=>x.sport===sp);
 const sessReflectionSet_=sp=>S.settings.reflection[sp]||[];
-const sessFocusReg_=sp=>S.settings.focusTags[sp]||[];
+const tagGroups_=sp=>(S.settings.tagGroups&&S.settings.tagGroups[sp])||[];
+const sessFocusReg_=sp=>tagGroups_(sp).flatMap(g=>g.tags.map(t=>t.name));
+function tagDef_(sp,name){const n=String(name).toLowerCase();for(const g of tagGroups_(sp))for(const t of g.tags)if(t.name.toLowerCase()===n)return Object.assign({group:g.name},t);return null;}
+/* Vorschlag = gerundeter Mittelwert der gewählten Tags, die einen Wert haben */
+function sessSuggest_(sp,tags){const ts=(tags||[]).map(t=>tagDef_(sp,t)).filter(Boolean);
+  const r=k=>{const v=ts.map(t=>+t[k]).filter(x=>x>=1&&x<=4);return v.length?Math.max(1,Math.min(4,Math.floor(v.reduce((a,b)=>a+b,0)/v.length+0.5))):null;};
+  return {i:r("i"),v:r("v"),src:ts.filter(t=>t.i||t.v)};}
 function sessAllFocusTags_(sp){const s=new Set(sessFocusReg_(sp));sessionsForSport_(sp).forEach(x=>(x.focusTags||[]).forEach(t=>s.add(t)));return [...s].sort((a,b)=>a.localeCompare(b,"de"));}
 const sessTagLabel_=sp=>sp==="other"?"Sportart":"Fokus";
 const sportLabel=k=>(SESS_SPORTS.find(x=>x[0]===k)||[0,k])[1];
@@ -425,7 +453,7 @@ function buildWorkbook(){
     ["Neue Zeilen: ID leer lassen. Datum als 2026-09-24 oder 24.09.2026. Listen mit Semikolon trennen."],
     ["Blattnamen und Spaltentitel nicht umbenennen — die Planung (Signalpult) liest sie."],[""],
     ["Blatt","Inhalt","Skala / Hinweis"],
-    ["Sessions","Klettern, Kickbox, Sonstiges","Intensität 1–5 (sehr leicht … maximal) · Volumen 1–5 (sehr wenig … sehr viel) · Sportart bei Sonstiges = Fokus-Tags"],
+    ["Sessions","Klettern, Kickbox, Sonstiges","Intensität 1–4 (leicht · moderat · hart · maximal) · Volumen 1–4 (wenig · mittel · viel · sehr viel) · Tags in „Fokus-Tags“ · Sportart bei Sonstiges = Tag"],
     ["Technik-Reflexion","Antworten je Session und Frage","Frage als Snapshot — alte Einträge bleiben lesbar, wenn Fragen sich ändern"],
     ["Kraft-Einträge","ein Eintrag = eine Trainingswoche (wie im Training Monitor)","Anzahl Sessions · Trainingsort · Körpergewicht-Snapshot"],
     ["Kraft-Sätze","ein Satz pro Zeile","Gewicht: Wdh × kg · Körpergewicht: Wdh (+ Zusatz-kg, negativ = Assistenz) · Halten: Sek (+ Zusatz-kg) · RIR: 0–2 / 2–4 / 4+"],
@@ -469,9 +497,10 @@ function buildWorkbook(){
   XLSX.utils.book_append_sheet(wb,makeSheet(["Datum","Gewicht (kg)","Nüchtern","nach WC","Kleidung","Notiz","ID"],
     S.weight.slice().sort(asc).map(w=>{const c=w.cond||{};return [w.date,B(w.kg),yn(c.fasted),yn(c.toilet),c.clothed===true?"mit":c.clothed===false?"ohne":"",w.note||"",w.id];}),[12,12,10,9,10,30,16]),"Gewicht");
   const setRows=[["Standard-Körpergewicht (kg)","",B(S.settings.defaultBodyweight),""]];
-  SESS_SPORTS.forEach(([k,l])=>{sessReflectionSet_(k).forEach(q=>setRows.push(["Reflexionsfrage",l,q.q,q.id]));sessFocusReg_(k).forEach(t=>setRows.push([k==="other"?"Sportart":"Fokus-Tag",l,t,""]));});
+  setRows.push(["Skala Intensität/Volumen","",4,""]);
+  SESS_SPORTS.forEach(([k,l])=>{sessReflectionSet_(k).forEach(q=>setRows.push(["Reflexionsfrage",l,q.q,q.id]));tagGroups_(k).forEach(g=>{if(!g.tags.length)setRows.push(["Tag-Gruppe",l,g.name,g.id]);g.tags.forEach(t=>setRows.push(["Tag",l,t.name,g.id,g.name,t.i||"",t.v||""]));});});
   WEEK_CATS.forEach(c=>setRows.push(["Wochenübersicht",c.label,S.settings.weekCats[c.key]===false?"aus":"an",c.key]));
-  XLSX.utils.book_append_sheet(wb,makeSheet(["Typ","Bereich","Wert","ID"],setRows,[26,12,50,14]),"Tracking-Einstellungen");
+  XLSX.utils.book_append_sheet(wb,makeSheet(["Typ","Bereich","Wert","ID","Gruppe","Intensität (Vorschlag 1–4)","Volumen (Vorschlag 1–4)"],setRows,[26,12,40,14,18,14,14]),"Tracking-Einstellungen");
   XLSX.utils.book_append_sheet(wb,makeSheet(["Woche (Montag)","KW","Bereich","Dimension","Notiz","Basis (Planung)","Geändert","Bereich-Key"],
     S.planNotes.slice().sort((a,b)=>a.wk<b.wk?-1:a.wk>b.wk?1:0).map(n=>[n.wk,"KW"+isoWeekNo(n.wk),areaLabel(n.area),dimLabel(n.dim),n.text,n.base||"",n.editedAt?new Date(n.editedAt).toLocaleString("de-CH"):"",n.area]),[15,7,16,13,50,40,17,12],["Basis (Planung)"]),"Ziele-Notizen");
   XLSX.utils.book_append_sheet(wb,makeSheet(["Woche (Montag)","KW","Bereich","Status","Notiz","Bereich-Key"],
@@ -488,16 +517,21 @@ function ltKey(l){l=String(l||"").toLowerCase();if(/halt|hold/.test(l))return "h
 function parseTrackingWb(wb){
   const known=["Sessions","Kraft-Sätze","Kraftmessung","Gewicht","Sprung"];
   if(!known.some(n=>wb.SheetNames.includes(n))||!wb.SheetNames.includes("Kraft-Einträge")&&!wb.SheetNames.includes("Sessions"))throw new Error("Das ist keine Tracking-Mappe (Blätter „Sessions“, „Kraft-Einträge“ … fehlen).");
-  const N=emptyState();const issues=[];const idOr=(v,p)=>String(v||"").trim()||uid(p);
+  const N=emptyState();const issues=[];const idOr=(v,p)=>String(v||"").trim()||uid(p);let fileScale4=false;N.settings.tagGroups={climb:[],kick:[],other:[]};
   // Einstellungen
   sheetObjs(wb,trkSheet(wb,"Tracking-Einstellungen","Einstellungen","Typ")).forEach(r=>{const t=String(r["Typ"]||"");const sp=sportKeyFromLabel(r["Bereich"]);const v=String(r["Wert"]==null?"":r["Wert"]).trim();
     if(/körpergewicht/i.test(t)){N.settings.defaultBodyweight=num(v);return;} if(!v)return;
     if(/reflexion/i.test(t))N.settings.reflection[sp].push({id:idOr(r["ID"],"q"),q:v});
-    else if(/tag|sportart/i.test(t)&&!N.settings.focusTags[sp].includes(v))N.settings.focusTags[sp].push(v);});
+    else if(/^skala/i.test(t)){if(num(v)===4)fileScale4=true;}
+    else if(/gruppe/i.test(t)){const G=N.settings.tagGroups[sp]=N.settings.tagGroups[sp]||[];if(!G.some(g=>g.name===v))G.push({id:idOr(r["ID"],"tg"),name:v,tags:[]});}
+    else if(/tag|sportart/i.test(t)){const G=N.settings.tagGroups[sp]=N.settings.tagGroups[sp]||[];const gn=String(r["Gruppe"]||"").trim()||(sp==="other"?"Sportart":"Fokus");
+      let g=G.find(x=>x.name===gn);if(!g){g={id:idOr(r["ID"],"tg"),name:gn,tags:[]};G.push(g);}const iv=k=>{const n=num(r[k]);return n>=1&&n<=4?Math.round(n):null;};
+      if(!g.tags.some(x=>x.name.toLowerCase()===v.toLowerCase()))g.tags.push({name:v,i:iv("Intensität (Vorschlag 1–4)"),v:iv("Volumen (Vorschlag 1–4)")});}});
+  N.settings.scale=4;
   // Sessions + Technik
   const techBy={};sheetObjs(wb,"Technik-Reflexion").forEach(r=>{const sid=String(r["Session-ID"]||"").trim();if(!sid)return;(techBy[sid]=techBy[sid]||[]).push({qid:String(r["Frage-ID"]||"").trim()||uid("q"),q:String(r["Frage"]||""),a:String(r["Antwort"]||"")});});
   sheetObjs(wb,"Sessions").forEach((r,i)=>{const d=toISODate(r["Datum"]);if(!d){if(String(r["Sportart"]||"").trim())issues.push(`Sessions Zeile ${i+2}: Datum unlesbar`);return;}
-    const c=v=>{v=num(v);return v==null?null:Math.max(1,Math.min(5,Math.round(v)));};const id=idOr(r["ID"],"ss");
+    const c=v=>{v=num(v);if(v==null)return null;v=Math.round(v);if(!fileScale4)v=OLD5_TO_4[Math.max(1,Math.min(5,v))];return Math.max(1,Math.min(4,v));};const id=idOr(r["ID"],"ss");
     const ses={id,date:d,sport:sportKeyFromLabel(r["Sportart"]),intensity:c(r["Intensität"]),volume:c(r["Volumen"]),technique:techBy[id]||[],focusTags:list(r["Fokus-Tags"]).map(t=>t.replace(/^#/,"")),focusNote:String(r["Fokus-Notiz"]||"")};
     if(parseYn(r["Ohne HR-Sensor"])===true){ses.noHr=true;ses.estDurOwn=num(r["Dauer eigene Angabe (min)"])||null;const em=num(r["Dauer geschätzt (min)"]),eh=num(r["Ø HF geschätzt"]),ec=num(r["Cardio-Load geschätzt"]);
       const b=String(r["Schätzbasis"]||"");const bm=b.match(/^(\d+) Einheiten (\S+)–(\S+) \((.*)\)$/);
@@ -822,8 +856,8 @@ function phaseChip(name){if(!name)return `<span class="phase none">offen</span>`
 /* =====================================================================
    SESSIONS — Klettern / Kickbox / Sonstiges (wie Training Monitor)
    ===================================================================== */
-let sessEditId=null,sessShowNew=false,sessEdSport=null,sessEdInt=null,sessEdVol=null,sessEdFocus=[],sessFilterTag=null,sessEdNoHr=false,sessEdDur=null;
-function sessResetForm_(){sessEditId=null;sessEdInt=null;sessEdVol=null;sessEdFocus=[];sessEdNoHr=false;sessEdDur=null;}
+let sessEditId=null,sessShowNew=false,sessEdSport=null,sessEdInt=null,sessEdVol=null,sessEdFocus=[],sessFilterTag=null,sessEdNoHr=false,sessEdDur=null,sessShowScale=false;
+function sessResetForm_(){sessEditId=null;sessEdInt=null;sessEdVol=null;sessEdFocus=[];sessEdNoHr=false;sessEdDur=null;sessShowScale=false;}
 
 /* ===== HR-Sensor vergessen: Schätzung aus den Polar-Einheiten derselben Sportart =====
    Basis: 12 Wochen vor dem Session-Datum (gibt es dort nichts: die jüngsten 12 Wochen mit Daten).
@@ -860,10 +894,35 @@ document.addEventListener("input",ev=>{const t=ev.target;if(!t||(t.id!=="sessEst
   const box=document.getElementById("sessEstPrev");if(!box)return;const e=sessEstimate(UI.sess,getDate("f_sdate"),sessEdDur);if(e)box.innerHTML=estPrev_(UI.sess,e);});
 /* Neue Trainingsdatei → Referenz merken und markierte Sessions (neu) schätzen */
 function refreshSessionEstimates(){let n=0;S.sessions.forEach(x=>{if(!x.noHr)return;const e=sessEstimate(x.sport,x.date,x.estDurOwn);if(e&&JSON.stringify(e)!==JSON.stringify(x.est||null)){x.est=e;n++;}});return n;}
-function sessScaleRow_(kind){const cur=kind==="int"?sessEdInt:sessEdVol;const L=kind==="int"?SESS_INT_LABELS:SESS_VOL_LABELS;
-  return [1,2,3,4,5].map(v=>`<button type="button" aria-pressed="${cur===v}" data-act="sessScale" data-k="${kind}" data-v="${v}"><b>${v}</b><span>${L[v]}</span></button>`).join("");}
-function sessFocusChips_(sp){const all=sessAllFocusTags_(sp);let h=all.map(t=>`<button type="button" class="ftag ${sessEdFocus.includes(t)?"on":""}" data-act="sessFocus" data-t="${esc(t)}">#${esc(t)}</button>`).join("");
-  h+=`<button type="button" class="ftag add" data-act="sessFocusNew" data-sp="${sp}">+ neu</button>`;if(!all.length)h=`<span class="hint" style="align-self:center">noch keine Tags — </span>`+h;return h;}
+function sessScaleRow_(kind,sug){const cur=kind==="int"?sessEdInt:sessEdVol;const L=kind==="int"?SESS_INT_LABELS:SESS_VOL_LABELS;
+  return [1,2,3,4].map(v=>`<button type="button" class="${sug===v&&cur!==v?"sug":""}" aria-pressed="${cur===v}" data-act="sessScale" data-k="${kind}" data-v="${v}"><b>${v}</b><span>${L[v]}</span>${sug===v?`<i>Vorschlag</i>`:""}</button>`).join("");}
+/* Erst Tags, dann Intensität/Volumen: Vorschlag blau, Wahl per Antippen */
+function sessScaleBox_(sp){const sg=sessSuggest_(sp,sessEdFocus);const show=sessShowScale||sessEdFocus.length||sessEdInt!=null||sessEdVol!=null;
+  if(!show)return `<div class="hint scalewait">Wähle oben die Tags – daraus schlägt die App Intensität und Volumen vor. <button type="button" class="linkbtn" data-act="sessScaleShow">ohne Tags bewerten</button></div>`;
+  const why=sg.src.length?`Vorschlag aus ${sg.src.map(t=>esc(t.name)+" ("+[t.i?"I "+t.i:"",t.v?"V "+t.v:""].filter(Boolean).join(" · ")+")").join(", ")} – zum Übernehmen antippen.`
+    :sessEdFocus.length?"Für die gewählten Tags ist kein Vorschlag hinterlegt (Mehr ▸ Session-Tags).":"";
+  return `<div><span class="fldlab">Intensität</span><div class="scale s4" id="sessIntRow">${sessScaleRow_("int",sg.i)}</div></div>
+    <div style="margin-top:10px"><span class="fldlab">Volumen</span><div class="scale s4 vol" id="sessVolRow">${sessScaleRow_("vol",sg.v)}</div></div>${why?`<p class="hint" style="margin:6px 0 0">${why}</p>`:""}`;}
+function sessFocusChips_(sp){const chip=t=>{const d=tagDef_(sp,t);const iv=d&&(d.i||d.v)?`<small>${d.i?"I"+d.i:""}${d.i&&d.v?"·":""}${d.v?"V"+d.v:""}</small>`:"";
+    return `<button type="button" class="ftag ${sessEdFocus.includes(t)?"on":""}" data-act="sessFocus" data-t="${esc(t)}">#${esc(t)}${iv}</button>`;};
+  const G=tagGroups_(sp);let h=G.map(g=>`<div class="tgroup"><div class="tglab">${esc(g.name)}</div><div class="chips">${g.tags.map(t=>chip(t.name)).join("")}<button type="button" class="ftag add" data-act="sessFocusNew" data-sp="${sp}" data-g="${g.id}">+ neu</button></div></div>`).join("");
+  const reg=new Set(sessFocusReg_(sp).map(x=>x.toLowerCase()));const loose=sessAllFocusTags_(sp).filter(t=>!reg.has(t.toLowerCase()));
+  if(loose.length)h+=`<div class="tgroup"><div class="tglab">Weitere (ohne Gruppe)</div><div class="chips">${loose.map(chip).join("")}</div></div>`;
+  if(!G.length)h+=`<div class="chips"><span class="hint" style="align-self:center">Noch keine Tag-Gruppen – </span><button type="button" class="ftag add" data-act="tgAdd" data-sp="${sp}">+ Gruppe anlegen</button></div>`;
+  return h;}
+function tagModal_(sp,g,t,done){const opts=L=>[{value:"",label:"–"}].concat([1,2,3,4].map(n=>({value:String(n),label:n+" "+L[n]})));
+  inputModal({title:t?"Tag bearbeiten":"Neuer Tag · "+g.name,saveLabel:t?"Speichern":"Anlegen",fields:[
+    {key:"n",label:"Tag",value:t?t.name:"",required:true,placeholder:sp==="climb"?"z. B. Bouldern, Flashen, Redpoint":"z. B. Sparring, Pratzen"},
+    {key:"i",label:"Vorschlag Intensität",type:"buttons",value:t&&t.i?String(t.i):"",options:opts(SESS_INT_LABELS)},
+    {key:"v",label:"Vorschlag Volumen",type:"buttons",value:t&&t.v?String(t.v):"",options:opts(SESS_VOL_LABELS)}],
+    onSave:v=>{const name=String(v.n).trim().replace(/^#/,"");if(!name)return;const iv=+v.i||null,vv=+v.v||null;const dup=tagDef_(sp,name);
+      if(dup&&(!t||dup.name.toLowerCase()!==t.name.toLowerCase())){toast("„"+name+"“ gibt es schon (Gruppe "+dup.group+")");return;}
+      if(t){const old=t.name;t.name=name;t.i=iv;t.v=vv;if(old!==name){S.sessions.forEach(x=>{if(x.sport===sp&&x.focusTags)x.focusTags=x.focusTags.map(z=>z===old?name:z);});sessEdFocus=sessEdFocus.map(z=>z===old?name:z);}}
+      else g.tags.push({name,i:iv,v:vv});persist();done(name);}});}
+function tagSettings_(sp){const G=tagGroups_(sp);
+  return G.map((g,gi)=>`<div class="tgset"><div class="row"><b class="grow">${esc(g.name)}</b><button class="btn ghost small" data-act="tgMove" data-sp="${sp}" data-g="${g.id}" data-d="-1" ${gi===0?"disabled":""} aria-label="nach oben">↑</button><button class="btn ghost small" data-act="tgMove" data-sp="${sp}" data-g="${g.id}" data-d="1" ${gi===G.length-1?"disabled":""} aria-label="nach unten">↓</button><button class="btn ghost small" data-act="tgRename" data-sp="${sp}" data-g="${g.id}" aria-label="Gruppe umbenennen">✎</button><button class="x" data-act="tgDel" data-sp="${sp}" data-g="${g.id}" aria-label="Gruppe löschen">×</button></div>
+    <div class="chips" style="margin-top:6px">${g.tags.map(t=>`<span class="tagpill"><button class="ftag" data-act="tagEdit" data-sp="${sp}" data-g="${g.id}" data-t="${esc(t.name)}">#${esc(t.name)} <small>I ${t.i||"–"} · V ${t.v||"–"}</small></button><button class="x" data-act="tagDel" data-sp="${sp}" data-g="${g.id}" data-t="${esc(t.name)}" aria-label="Tag entfernen">×</button></span>`).join("")}<button class="ftag add" data-act="tagAdd" data-sp="${sp}" data-g="${g.id}">+ Tag</button></div></div>`).join("")
+    +`<button class="btn small ghost" style="margin-top:6px" data-act="tgAdd" data-sp="${sp}">+ Gruppe</button>`;}
 function sessFormQuestions_(sp,editing){if(editing&&editing.technique&&editing.technique.length)return editing.technique.map(t=>({id:t.qid,q:t.q}));return sessReflectionSet_(sp);}
 function viewSessions(){
   const sp=UI.sess;let h=`<div class="viewhead"><h2>Sessions</h2><div class="sub">Einzelne Einheit mit Intensität, Volumen, Technik-Reflexion und Fokus.</div></div>`+subtabs(SESS_SPORTS,sp,"sessTab");
@@ -873,13 +932,13 @@ function viewSessions(){
   const qs=sessFormQuestions_(sp,editing);
   h+=`<div class="card stack"><h3>${sportLabel(sp)} — ${editing?"Session bearbeiten":"neue Session"}</h3>
     ${dateField("f_sdate",editing?editing.date:null)}
-    <div><span class="fldlab">Intensität (1–5)</span><div class="scale" id="sessIntRow">${sessScaleRow_("int")}</div></div>
-    <div><span class="fldlab">Volumen (1–5)</span><div class="scale vol" id="sessVolRow">${sessScaleRow_("vol")}</div></div>
+    <div><span class="fldlab">${sp==="other"?"Sportart &amp; Tags":"Tags"}</span><div id="sessFocusChips">${sessFocusChips_(sp)}</div></div>
+    <div id="sessScaleBox">${sessScaleBox_(sp)}</div>
     ${estSupported(sp)?`<div><span class="fldlab">Herzfrequenz</span><div class="chips"><button class="chip" data-act="sessNoHr" aria-pressed="${sessEdNoHr}">${sessEdNoHr?"✓ ":""}HR-Sensor nicht getragen</button></div>${sessEstBox_(sp,editing?editing.date:(entryDateDefault||today()))}</div>`:""}
     <div><span class="fldlab">Technik-Reflexion</span>${!qs.length?`<p class="hint" style="margin:2px 0 0">Noch keine Fragen definiert — unter Mehr ▸ Session-Reflexion anlegen.</p>`:
       qs.map(q=>{const pre=editing?(((editing.technique||[]).find(t=>t.qid===q.id)||{}).a||""):"";return `<div style="margin-top:8px"><label class="hint" for="sessTech_${q.id}" style="display:block;margin-bottom:3px">${esc(q.q)}</label><textarea id="sessTech_${q.id}" rows="2">${esc(pre)}</textarea></div>`;}).join("")}</div>
-    <div><span class="fldlab">${sessTagLabel_(sp)}</span><div class="chips" id="sessFocusChips">${sessFocusChips_(sp)}</div>
-      <input id="sessFocusNote" type="text" style="margin-top:8px" placeholder="${sp==="other"?"Freitext zur Sportart (optional)":"Freitext zum Fokus (optional)"}" value="${esc(editing?editing.focusNote||"":"")}"></div>
+    <div><span class="fldlab">Notiz</span>
+      <input id="sessFocusNote" type="text" placeholder="${sp==="other"?"Freitext zur Sportart (optional)":"Freitext zum Fokus (optional)"}" value="${esc(editing?editing.focusNote||"":"")}"></div>
     <div class="row"><button class="btn ghost" data-act="${editing?"sessCancel":"sessClose"}">Abbrechen</button><button class="btn primary grow" data-act="sessSave">${editing?"Änderungen speichern":"Session speichern"}</button></div></div>`;
   return h+sessHistory_(sp);}
 function sessHistory_(sp){
@@ -892,6 +951,9 @@ function sessHistory_(sp){
       <button class="btn ghost small" data-act="sessEdit" data-id="${x.id}" aria-label="Bearbeiten">✎</button><button class="x" data-act="sessDel" data-id="${x.id}" aria-label="Löschen">×</button></div>`;}).join("")}</div>`;}
 function sessSave(){
   const sp=UI.sess;let editing=sessEditId?S.sessions.find(x=>x.id===sessEditId):null;if(editing&&editing.sport!==sp)editing=null;
+  const sg=sessSuggest_(sp,sessEdFocus);const needI=sessEdInt==null&&sg.i!=null,needV=sessEdVol==null&&sg.v!=null;
+  if(needI||needV){if(!confirm("Noch nicht angetippt – Vorschlag übernehmen?\n"+[needI?"Intensität "+sg.i+" ("+SESS_INT_LABELS[sg.i]+")":"",needV?"Volumen "+sg.v+" ("+SESS_VOL_LABELS[sg.v]+")":""].filter(Boolean).join(" · ")))return;
+    if(needI)sessEdInt=sg.i;if(needV)sessEdVol=sg.v;}
   const technique=sessFormQuestions_(sp,editing).map(q=>{const el=document.getElementById("sessTech_"+q.id);return {qid:q.id,q:q.q,a:el?el.value.trim():""};});
   const rec={id:editing?editing.id:uid("ss"),date:getDate("f_sdate"),sport:sp,intensity:sessEdInt,volume:sessEdVol,technique,focusTags:sessEdFocus.slice(),focusNote:($("#sessFocusNote").value||"").trim()};
   if(estSupported(sp)&&sessEdNoHr){rec.noHr=true;rec.estDurOwn=sessEdDur||null;rec.est=sessEstimate(sp,rec.date,rec.estDurOwn);}
@@ -1229,11 +1291,11 @@ function viewMehr(){
   h+=`<div class="card stack"><h3>Manuell${fsSupported?"":" (Handy)"}</h3><div class="grid2"><button class="btn primary" data-act="export">Excel exportieren</button><button class="btn" data-act="pickTracking">Excel laden</button></div>
     <button class="btn block" data-act="pickPlan">Plan laden (${FILE_PLAN})</button>
     <p class="hint" style="margin:0">${phoneNative()||!fsSupported?`Auf dem Handy speichert „Exportieren“ nach <b>Dokumente/Training/${FILE_TRACKING}</b>. „Laden“ öffnet die Dateiauswahl — dort findest du Dokumente/Training und links auch Google Drive. „Ordner verbinden“ gibt es nur am Computer.`:`Nach dem Bearbeiten in Excel die Datei wieder laden — die Excel ist die Wahrheit.`}</p></div>`;
-  h+=`<details class="fold"><summary>Session-Reflexion &amp; Fokus-Tags</summary><div class="body">${SESS_SPORTS.map(([sp,label])=>{const qs=sessReflectionSet_(sp),tags=sessFocusReg_(sp);
+  h+=`<details class="fold"><summary>Session-Tags, Vorschläge &amp; Reflexion</summary><div class="body">${SESS_SPORTS.map(([sp,label])=>{const qs=sessReflectionSet_(sp),tags=sessFocusReg_(sp);
     return `<div style="margin-bottom:16px"><div class="grouplab" style="margin:8px 0 6px">${label}</div><div class="meta" style="margin-bottom:4px">Reflexionsfragen (aktuelles Set — gilt ab nächster Session)</div>
       <div class="list">${qs.length?qs.map((q,i)=>`<div class="li"><div class="grow" style="font-size:14px">${esc(q.q)}</div><button class="btn ghost small" data-act="refMove" data-sp="${sp}" data-id="${q.id}" data-d="-1" ${i===0?"disabled":""} aria-label="nach oben">↑</button><button class="btn ghost small" data-act="refMove" data-sp="${sp}" data-id="${q.id}" data-d="1" ${i===qs.length-1?"disabled":""} aria-label="nach unten">↓</button><button class="btn ghost small" data-act="refRename" data-sp="${sp}" data-id="${q.id}" aria-label="Bearbeiten">✎</button><button class="x" data-act="refDel" data-sp="${sp}" data-id="${q.id}" aria-label="Löschen">×</button></div>`).join(""):'<div class="empty" style="padding:10px">Noch keine Fragen.</div>'}</div>
       <button class="btn small ghost" style="margin-top:6px" data-act="refAdd" data-sp="${sp}">+ Frage</button>
-      <div class="meta" style="margin:10px 0 4px">${sp==="other"?"Sportarten":"Fokus-Tags"}</div><div class="chips">${tags.map(t=>`<button class="ftag" data-act="tagDel" data-sp="${sp}" data-t="${esc(t)}" title="Entfernen">#${esc(t)} ×</button>`).join("")}<button class="ftag add" data-act="tagAdd" data-sp="${sp}">+ neu</button></div></div>`;}).join("")}</div></details>`;
+      <div class="meta" style="margin:12px 0 2px">Tags &amp; Vorschläge</div><p class="hint" style="margin:0 0 6px">Beim Erfassen wählst du zuerst Tags. Aus den Werten der gewählten Tags (Mittelwert) schlägt die App Intensität und Volumen vor (1–4). Tag antippen = bearbeiten.</p>${tagSettings_(sp)}</div>`;}).join("")}</div></details>`;
   h+=`<details class="fold"><summary>Wochenübersicht</summary><div class="body"><p class="hint" style="margin:0 0 8px">Welche Bereiche die Wochen-Checkliste abfragt.</p><div class="list">${WEEK_CATS.map(c=>`<div class="li"><label class="row grow"><input type="checkbox" data-act="wkCatToggle" data-k="${c.key}" ${S.settings.weekCats[c.key]!==false?"checked":""}> ${c.label}</label></div>`).join("")}</div></div></details>`;
   h+=`<details class="fold"><summary>Trainingsorte &amp; Material</summary><div class="body"><div class="meta" style="margin-bottom:6px">Material</div>
     <div class="list">${strMaterials().length?strMaterials().map(m=>`<div class="li"><div class="grow">${esc(m)}</div><button class="x" data-act="matDel" data-m="${esc(m)}" aria-label="Löschen">×</button></div>`).join(""):'<div class="empty" style="padding:10px">Noch kein Material angelegt.</div>'}</div>
@@ -1273,14 +1335,13 @@ const ACT={
   sessNew:()=>{sessResetForm_();sessShowNew=true;render();},
   sessClose:()=>{sessShowNew=false;sessResetForm_();render();},
   sessCancel:()=>{sessResetForm_();sessShowNew=false;render();},
-  sessScale:a=>{const k=a.dataset.k,v=+a.dataset.v;if(k==="int")sessEdInt=sessEdInt===v?null:v;else sessEdVol=sessEdVol===v?null:v;$(k==="int"?"#sessIntRow":"#sessVolRow").innerHTML=sessScaleRow_(k);},
-  sessFocus:a=>{const t=a.dataset.t;const i=sessEdFocus.indexOf(t);if(i>=0)sessEdFocus.splice(i,1);else sessEdFocus.push(t);$("#sessFocusChips").innerHTML=sessFocusChips_(UI.sess);},
-  sessFocusNew:a=>{const sp=a.dataset.sp;const keep={note:$("#sessFocusNote").value,tech:{}};document.querySelectorAll("[id^=sessTech_]").forEach(t=>keep.tech[t.id]=t.value);const d=getDate("f_sdate");
-    inputModal({title:sp==="other"?"Neue Sportart":"Neuer Fokus-Tag",saveLabel:"Anlegen",fields:[{key:"t",label:sp==="other"?"Sportart":"Fokus-Tag",required:true}],onSave:v=>{const t=v.t.trim();if(!t)return;
-      const reg=S.settings.focusTags[sp];const ex=reg.find(x=>x.toLowerCase()===t.toLowerCase());const val=ex||t;if(!ex)reg.push(t);if(!sessEdFocus.includes(val))sessEdFocus.push(val);persist();
-      $("#sessFocusChips").innerHTML=sessFocusChips_(sp);$("#sessFocusNote").value=keep.note;Object.keys(keep.tech).forEach(id=>{const el=document.getElementById(id);if(el)el.value=keep.tech[id];});$("#f_sdate").value=d;}});},
+  sessScale:a=>{const k=a.dataset.k,v=+a.dataset.v;if(k==="int")sessEdInt=sessEdInt===v?null:v;else sessEdVol=sessEdVol===v?null:v;$("#sessScaleBox").innerHTML=sessScaleBox_(UI.sess);},
+  sessScaleShow:()=>{sessShowScale=true;$("#sessScaleBox").innerHTML=sessScaleBox_(UI.sess);},
+  sessFocus:a=>{const t=a.dataset.t;const i=sessEdFocus.indexOf(t);if(i>=0)sessEdFocus.splice(i,1);else sessEdFocus.push(t);$("#sessFocusChips").innerHTML=sessFocusChips_(UI.sess);$("#sessScaleBox").innerHTML=sessScaleBox_(UI.sess);},
+  sessFocusNew:a=>{const sp=a.dataset.sp,g=tagGroups_(sp).find(x=>x.id===a.dataset.g);if(!g)return;
+    tagModal_(sp,g,null,val=>{if(!sessEdFocus.includes(val))sessEdFocus.push(val);$("#sessFocusChips").innerHTML=sessFocusChips_(sp);$("#sessScaleBox").innerHTML=sessScaleBox_(sp);});},
   sessSave:()=>sessSave(),
-  sessEdit:a=>{const r=S.sessions.find(x=>x.id===a.dataset.id);if(!r)return;sessEditId=r.id;sessEdSport=r.sport;sessEdInt=r.intensity??null;sessEdVol=r.volume??null;sessEdFocus=(r.focusTags||[]).slice();sessEdNoHr=!!r.noHr;sessEdDur=r.estDurOwn||null;render();window.scrollTo(0,0);},
+  sessEdit:a=>{const r=S.sessions.find(x=>x.id===a.dataset.id);if(!r)return;sessEditId=r.id;sessEdSport=r.sport;sessEdInt=r.intensity??null;sessEdVol=r.volume??null;sessEdFocus=(r.focusTags||[]).slice();sessEdNoHr=!!r.noHr;sessEdDur=r.estDurOwn||null;sessShowScale=true;render();window.scrollTo(0,0);},
   sessNoHr:()=>{sessEdNoHr=!sessEdNoHr;const d=document.getElementById("f_sdate");const keep=d?d.value:null;const notes=[...document.querySelectorAll("textarea[id^=sessTech_]")].map(t=>[t.id,t.value]);const fn=$("#sessFocusNote")?$("#sessFocusNote").value:"";
     render();if(keep&&document.getElementById("f_sdate"))document.getElementById("f_sdate").value=keep;notes.forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v;});if($("#sessFocusNote"))$("#sessFocusNote").value=fn;
     const box=document.getElementById("sessEstPrev");if(box&&keep){const e=sessEstimate(UI.sess,keep,sessEdDur);if(e)box.innerHTML=estPrev_(UI.sess,e);}},
@@ -1360,8 +1421,15 @@ const ACT={
   refRename:a=>{const it=sessReflectionSet_(a.dataset.sp).find(x=>x.id===a.dataset.id);inputModal({title:"Frage bearbeiten",fields:[{key:"q",label:"Frage",value:it.q,required:true}],onSave:v=>{it.q=v.q.trim();persist();render();}});},
   refDel:a=>delWithUndo(S.settings.reflection[a.dataset.sp],a.dataset.id,"Frage gelöscht"),
   refMove:a=>{const set=S.settings.reflection[a.dataset.sp];const i=set.findIndex(x=>x.id===a.dataset.id),j=i+(+a.dataset.d);if(j<0||j>=set.length)return;[set[i],set[j]]=[set[j],set[i]];persist();render();},
-  tagAdd:a=>{const sp=a.dataset.sp;inputModal({title:sp==="other"?"Neue Sportart":"Neuer Fokus-Tag",saveLabel:"Anlegen",fields:[{key:"t",label:sp==="other"?"Sportart":"Fokus-Tag",required:true}],onSave:v=>{const t=v.t.trim();const reg=S.settings.focusTags[sp];if(!reg.some(x=>x.toLowerCase()===t.toLowerCase()))reg.push(t);persist();render();}});},
-  tagDel:a=>{S.settings.focusTags[a.dataset.sp]=sessFocusReg_(a.dataset.sp).filter(x=>x!==a.dataset.t);persist();render();},
+  tagAdd:a=>{const sp=a.dataset.sp,g=tagGroups_(sp).find(x=>x.id===a.dataset.g);if(g)tagModal_(sp,g,null,()=>render());},
+  tagEdit:a=>{const sp=a.dataset.sp,g=tagGroups_(sp).find(x=>x.id===a.dataset.g);const t=g&&g.tags.find(x=>x.name===a.dataset.t);if(t)tagModal_(sp,g,t,()=>render());},
+  tagDel:a=>{const g=tagGroups_(a.dataset.sp).find(x=>x.id===a.dataset.g);if(!g)return;g.tags=g.tags.filter(x=>x.name!==a.dataset.t);persist();render();toast("Tag entfernt – bestehende Sessions behalten ihn");},
+  tgAdd:a=>{const sp=a.dataset.sp;inputModal({title:"Neue Tag-Gruppe",saveLabel:"Anlegen",fields:[{key:"n",label:"Name der Gruppe",placeholder:sp==="climb"?"z. B. Disziplin, Spielform":sp==="kick"?"z. B. Inhalt, Partnerarbeit":"z. B. Sportart",required:true}],
+    onSave:v=>{S.settings.tagGroups[sp]=tagGroups_(sp);S.settings.tagGroups[sp].push({id:uid("tg"),name:v.n.trim(),tags:[]});persist();render();}});},
+  tgRename:a=>{const g=tagGroups_(a.dataset.sp).find(x=>x.id===a.dataset.g);if(!g)return;inputModal({title:"Gruppe umbenennen",fields:[{key:"n",label:"Name",value:g.name,required:true}],onSave:v=>{g.name=v.n.trim();persist();render();}});},
+  tgDel:a=>{const sp=a.dataset.sp,g=tagGroups_(sp).find(x=>x.id===a.dataset.g);if(!g)return;if(g.tags.length&&!confirm("Gruppe „"+g.name+"“ mit "+g.tags.length+" Tags löschen? Bestehende Sessions behalten ihre Tags."))return;
+    S.settings.tagGroups[sp]=tagGroups_(sp).filter(x=>x!==g);persist();render();},
+  tgMove:a=>{const sp=a.dataset.sp,G=tagGroups_(sp),i=G.findIndex(x=>x.id===a.dataset.g),j=i+(+a.dataset.d);if(i<0||j<0||j>=G.length)return;[G[i],G[j]]=[G[j],G[i]];persist();render();},
   matAdd:()=>inputModal({title:"Material",saveLabel:"Anlegen",fields:[{key:"n",label:"Bezeichnung (z.B. Langhantel, Klimmzugstange, Kabelzug)",required:true}],onSave:v=>{const n=v.n.trim();if(!S.strMaterials.some(x=>x.toLowerCase()===n.toLowerCase()))S.strMaterials.push(n);persist();render();}}),
   matDel:a=>{const m=a.dataset.m;const i=S.strMaterials.indexOf(m);if(i<0)return;S.strMaterials.splice(i,1);const locs=S.strLocations.filter(l=>(l.materials||[]).includes(m)),exs=S.strExercises.filter(e=>(e.materials||[]).includes(m));
     locs.forEach(l=>l.materials=l.materials.filter(x=>x!==m));exs.forEach(e=>e.materials=e.materials.filter(x=>x!==m));persist();render();
