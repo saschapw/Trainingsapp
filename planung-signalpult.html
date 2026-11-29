@@ -58,7 +58,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;backgroun
 .hint{font-size:12.5px;color:var(--muted);background:var(--focus-bg);border:1px solid var(--line);border-radius:9px;padding:10px 13px;margin:14px 0}
 .grouplab{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:22px 2px 8px}
 .wkcard{border:1px solid var(--line);border-radius:13px;padding:13px 15px;margin-bottom:11px;background:var(--panel)}
-.wkcard.current{border-color:var(--recovery);box-shadow:0 0 0 1px var(--recovery) inset}
+.wkcard.current{border:3px solid var(--recovery);box-shadow:0 2px 10px color-mix(in srgb,var(--recovery) 22%,transparent);padding:11px 13px}
 .wkcard.future{background:color-mix(in srgb,var(--panel) 70%,var(--paper))}
 .wkhd{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
 .wkhd .wn{font-size:15px;font-weight:700}
@@ -211,6 +211,26 @@ table.zoom tbody tr:active td{background:var(--recovery-soft)}
 .austab .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .austab td:first-child{white-space:nowrap}
 .estm{font-size:11px;font-weight:600;color:var(--muted,#6B7168);margin-left:4px}
+.bttg{margin:0 0 8px}.btglab{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.btchips{display:flex;flex-wrap:wrap;gap:6px}
+.btchip{border:1px solid var(--line-strong);background:transparent;color:var(--ink);border-radius:14px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;min-height:34px}
+.btchip small{font-size:10.5px;opacity:.65;margin-left:4px;font-weight:700}
+.btchip.on{border-color:var(--recovery,#2E6F72);background:var(--recovery-soft,#E4F0EF);color:var(--recovery,#2E6F72);font-weight:600}
+.btscale{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-top:8px}
+.btst{border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 6px;font:inherit;cursor:pointer;text-align:center;min-height:52px}
+.btst b{display:block;font-size:16px}.btst span{display:block;font-size:12px;color:var(--muted)}
+.btst i{display:block;font-style:normal;font-size:10px;font-weight:700;color:#2F6DB5;margin-top:1px}
+.btst.sug{background:#E2EDFA;border-color:#2F6DB5;box-shadow:0 0 0 1px #2F6DB5 inset}.btst.sug b{color:#2F6DB5}
+.btst[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}.btst[aria-pressed="true"] span,.btst[aria-pressed="true"] i{color:#fff;opacity:.9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btst.sug{background:#16273D;border-color:#7DB0EA;box-shadow:0 0 0 1px #7DB0EA inset}:root:not([data-theme="light"]) .btst.sug b,:root:not([data-theme="light"]) .btst i{color:#7DB0EA}}
+:root[data-theme="dark"] .btst.sug{background:#16273D;border-color:#7DB0EA;box-shadow:0 0 0 1px #7DB0EA inset}:root[data-theme="dark"] .btst.sug b,:root[data-theme="dark"] .btst i{color:#7DB0EA}
+.bttagbtn{border:1px dashed var(--line-strong);background:transparent;color:var(--muted);border-radius:8px;min-width:34px;height:30px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-left:4px}
+.bttagbtn.has{border-style:solid;border-color:var(--recovery,#2E6F72);color:var(--recovery,#2E6F72)}
+.btgset{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
+.btw{display:inline-flex;align-items:center;gap:2px;font-size:12px;color:var(--muted)}.btw input{width:52px}
+.edrow.bttagrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin-left:12px;align-items:center}
+.edrow.bttagrow input[data-bttn]{grid-column:1/-1;width:100%}.edrow.bttagrow select{width:100%;min-width:0}.bttagrow.old input[data-bttn]{opacity:.55;text-decoration:line-through}
+.btold{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--muted);white-space:nowrap}
 .austab tr.tot td{font-weight:700}
 .istv.ist2{margin-left:8px}
 .mkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:6px 0 10px}
@@ -336,6 +356,10 @@ tr.excl td{opacity:.45}
   <div class="field"><div class="flab">Load-:-Recovery-Skala</div>
     <div class="fhint">Deine Worte für das wöchentliche Verhältnis-Urteil, geordnet von oben (Recovery im Griff) nach unten (Deload nötig).</div>
     <div id="scaleEditor"></div></div>
+
+  <div class="field"><div class="flab">Load:Recovery-Tags</div>
+    <div class="fhint">Tags für die Wochenbewertung (z. B. Schlaf: gut / unruhig, Stress: hoch, Muskelkater). Jeder Tag zeigt auf eine Stufe der Skala oben (1 = oberste). Vorschlag = je Gruppe Ø der gewählten Tags, Gruppen gewichtet mit dem Faktor ×. „alt“ = beim Bewerten ausblenden.</div>
+    <div id="balTagEditor"></div></div>
 
   <div class="field"><div class="flab">Sichtbare Wochen (Sport- &amp; Kraft-Tab)</div>
     <div class="fhint">Wie viele vergangene und zukünftige Wochen die Zeitleiste zeigt. Das Schnitt-Fenster für die Ist-Abweichung stellst du direkt im jeweiligen Tab ein.</div>
@@ -989,11 +1013,67 @@ function renderSignale(){
     h+=`</div>`;});
   const bwk=weekKey(new Date());const cur=settings.balanceRatings[bwk]||"";
   h+=`<div class="balbox"><p class="bt">Load : Recovery — Woche ${isoWeekNo(bwk)} bewerten</p><p class="bs">Dein Gesamturteil aus den Signalen oben (laufende Woche). Erscheint im Balance-Verlauf und in der Gesamtübersicht.</p>
-    <select class="balsel" data-bal="${bwk}" style="color:${cur?balColor(cur):'var(--muted)'}">${balOptions(cur)}</select>
+    ${balEditorHtml(bwk)}
     <div style="margin-top:10px">${cmtInput("balance","all",bwk)}</div></div>`;
   h+=`<footer class="legend"><b>Ist-Readout.</b> „jetzt" = Wochenwert der Fokuswoche; Pills = absolute Abweichung jetzt − Ø des Fensters (leere Wochen übersprungen). Recovery &amp; L/R-Symmetrie bleiben reines Ist — sie zeigen, ob dein Körper die geplanten Load-Phasen trägt.</footer>`;
   $("#signaleView").innerHTML=h;
 }
+
+/* ===== Load:Recovery-Bewertung mit Tags (wie Session-Tags im Tracking) =====
+   Jeder Tag hat eine Stufe der Load:Recovery-Skala (1 = oberste). Vorschlag = je Gruppe Ø der gewählten Tags,
+   Gruppen gewichtet mit ihrem Faktor, gerundet. Blau = Vorschlag, Wahl per Antippen. */
+function balTagCfg(){if(!settings.balTags||!Array.isArray(settings.balTags.groups))settings.balTags={groups:[]};if(!settings.balWeekTags||typeof settings.balWeekTags!=="object")settings.balWeekTags={};return settings.balTags;}
+const btGroups=()=>balTagCfg().groups;
+const btSel=wk=>(balTagCfg(),settings.balWeekTags[wk]||[]);
+const btUid=()=>"bt"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const btF1=x=>(Math.round(x*10)/10).toString().replace(".",",");
+function btSuggest(wk){const n=settings.balanceScale.length;const L=btSel(wk).map(x=>String(x).toLowerCase());let sw=0,sv=0;const parts=[];
+  btGroups().forEach(g=>{const vals=g.tags.filter(t=>L.includes(t.name.toLowerCase())).map(t=>+t.val).filter(x=>x>=1&&x<=n);if(!vals.length)return;
+    const a=vals.reduce((x,y)=>x+y,0)/vals.length,w=+g.w>0?+g.w:1;sw+=w;sv+=a*w;parts.push({g:g.name,avg:a,w});});
+  const v=sw?Math.max(1,Math.min(n,Math.floor(sv/sw+0.5))):null;return {v,label:v?settings.balanceScale[v-1]:null,parts,raw:sw?sv/sw:null};}
+function balEditorHtml(wk){const sc=settings.balanceScale;const sel=btSel(wk);const cur=settings.balanceRatings[wk]||"";const sg=btSuggest(wk);const G=btGroups();
+  let h="";
+  if(G.length){h+=G.map(g=>{const ts=g.tags.filter(t=>!t.old||sel.includes(t.name));if(!ts.length)return "";
+      return `<div class="bttg"><div class="btglab">${esc(g.name)}</div><div class="btchips">${ts.map(t=>`<button type="button" class="btchip ${sel.includes(t.name)?"on":""}" data-btt="${wk}" data-n="${esc(t.name)}">#${esc(t.name)}${t.val?`<small>${t.val}</small>`:""}</button>`).join("")}</div></div>`;}).join("");}
+  else h+=`<p class="fhint" style="margin:0 0 8px">Noch keine Tags. Lege sie unter <b>Einstellungen ▸ Load:Recovery-Tags</b> an – dann schlägt die App das Urteil vor.</p>`;
+  h+=`<div class="btscale">${sc.map((l,i)=>{const on=cur===l,sug=sg.v===i+1&&!on;return `<button type="button" class="btst ${sug?"sug":""}" aria-pressed="${on}" data-bts="${wk}" data-l="${esc(l)}" style="--c:${balColor(l)}"><b>${i+1}</b><span>${esc(l)}</span>${sg.v===i+1?"<i>Vorschlag</i>":""}</button>`;}).join("")}</div>`;
+  if(sg.parts.length){const one=sg.parts.every(p=>p.w===1);h+=`<p class="fhint" style="margin:6px 0 0">Vorschlag: ${sg.parts.map(p=>esc(p.g)+" Ø"+btF1(p.avg)+(one?"":" ×"+btF1(p.w))).join(one?", ":" + ")} → ${btF1(sg.raw)} → <b>${esc(sg.label)}</b>. Blau = Vorschlag, zum Übernehmen antippen.</p>`;}
+  return h;}
+function openBalSheet(wk){mkSheet(`<div class="mkhd"><b>Load : Recovery</b><span>Woche ${isoWeekNo(wk)} · ${fmtRange(wk)}</span></div><div id="btSheetBody" data-btwk="${wk}">${balEditorHtml(wk)}</div>
+  <div class="mkacts"><button class="btn primary" data-mkclose="1">Fertig</button></div>`);}
+function btRefresh(wk){const sb=document.querySelector("#btSheetBody");if(sb&&sb.dataset.btwk===wk)sb.innerHTML=balEditorHtml(wk);render();}
+document.addEventListener("click",e=>{
+  const t=e.target.closest&&e.target.closest("[data-btt]");if(t){const wk=t.dataset.btt,n=t.dataset.n;balTagCfg();const a=(settings.balWeekTags[wk]||[]).slice();const i=a.indexOf(n);if(i>=0)a.splice(i,1);else a.push(n);
+    if(a.length)settings.balWeekTags[wk]=a;else delete settings.balWeekTags[wk];saveSettings();btRefresh(wk);return;}
+  const s=e.target.closest&&e.target.closest("[data-bts]");if(s){const wk=s.dataset.bts,l=s.dataset.l;if(settings.balanceRatings[wk]===l)delete settings.balanceRatings[wk];else settings.balanceRatings[wk]=l;saveSettings();btRefresh(wk);return;}
+  const o=e.target.closest&&e.target.closest("[data-btopen]");if(o){openBalSheet(o.dataset.btopen);return;}});
+/* Einstellungen: Gruppen (Name, Gewicht) und Tags (Name, Stufe, alt) */
+function buildBalTagEditor(){const el=$("#balTagEditor");if(!el)return;const sc=settings.balanceScale;const G=btGroups();
+  el.innerHTML=G.map((g,gi)=>`<div class="btgset"><div class="edrow"><input data-btgn="${gi}" value="${esc(g.name)}" placeholder="Gruppe, z. B. Schlaf"><label class="btw">×<input data-btgw="${gi}" type="number" step="0.5" min="0.5" value="${g.w||1}" title="Gewicht der Gruppe"></label><button class="edx" data-btgdel="${gi}" title="Gruppe entfernen">✕</button></div>
+    ${g.tags.map((t,ti)=>`<div class="edrow bttagrow${t.old?" old":""}"><input data-bttn="${gi}|${ti}" value="${esc(t.name)}" placeholder="Tag"><select data-bttv="${gi}|${ti}"><option value="">–</option>${sc.map((l,i)=>`<option value="${i+1}" ${+t.val===i+1?"selected":""}>${i+1} ${esc(l)}</option>`).join("")}</select><label class="btold" title="alt = beim Bewerten ausblenden"><input type="checkbox" data-btto="${gi}|${ti}" ${t.old?"checked":""}>alt</label><button class="edx" data-bttdel="${gi}|${ti}" title="Tag entfernen">✕</button></div>`).join("")}
+    <button class="addbtn" data-bttadd="${gi}">+ Tag</button></div>`).join("")+`<button class="addbtn" data-btgadd="1">+ Gruppe</button>`;
+  const re=()=>{saveSettings();buildBalTagEditor();render();};const ix=v=>v.split("|").map(Number);
+  el.querySelectorAll("[data-btgn]").forEach(i=>i.addEventListener("change",e=>{G[+e.target.dataset.btgn].name=e.target.value.trim();re();}));
+  el.querySelectorAll("[data-btgw]").forEach(i=>i.addEventListener("change",e=>{const v=parseFloat(String(e.target.value).replace(",","."));G[+e.target.dataset.btgw].w=v>0?v:1;re();}));
+  el.querySelectorAll("[data-btgdel]").forEach(b=>b.addEventListener("click",e=>{const g=G[+e.currentTarget.dataset.btgdel];if(g.tags.length&&!confirm("Gruppe „"+g.name+"“ mit "+g.tags.length+" Tags entfernen? Bewertete Wochen behalten ihre Tags."))return;G.splice(+e.currentTarget.dataset.btgdel,1);re();}));
+  el.querySelectorAll("[data-bttn]").forEach(i=>i.addEventListener("change",e=>{const [a,b]=ix(e.target.dataset.bttn);const t=G[a].tags[b];const old=t.name,nw=e.target.value.trim();if(!nw)return;t.name=nw;
+    Object.keys(settings.balWeekTags).forEach(wk=>{settings.balWeekTags[wk]=settings.balWeekTags[wk].map(x=>x===old?nw:x);});re();}));
+  el.querySelectorAll("[data-bttv]").forEach(i=>i.addEventListener("change",e=>{const [a,b]=ix(e.target.dataset.bttv);G[a].tags[b].val=+e.target.value||null;re();}));
+  el.querySelectorAll("[data-btto]").forEach(i=>i.addEventListener("change",e=>{const [a,b]=ix(e.target.dataset.btto);G[a].tags[b].old=e.target.checked||undefined;re();}));
+  el.querySelectorAll("[data-bttdel]").forEach(b=>b.addEventListener("click",e=>{const [a,c]=ix(e.currentTarget.dataset.bttdel);G[a].tags.splice(c,1);re();}));
+  el.querySelectorAll("[data-bttadd]").forEach(b=>b.addEventListener("click",e=>{G[+e.currentTarget.dataset.bttadd].tags.push({name:"",val:null});saveSettings();buildBalTagEditor();const ins=el.querySelectorAll(`[data-bttn^="${e.currentTarget.dataset.bttadd}|"]`);if(ins.length)ins[ins.length-1].focus();}));
+  el.querySelector("[data-btgadd]").addEventListener("click",()=>{G.push({id:btUid(),name:"",w:1,tags:[]});saveSettings();buildBalTagEditor();const ins=el.querySelectorAll("[data-btgn]");if(ins.length)ins[ins.length-1].focus();});}
+/* Excel: Blatt „Balance-Tags“ */
+function buildBalTagSheet(wb){const S=_mk();_put(S,0,0,"Balance-Tags — Vorschläge für das Load:Recovery-Urteil",stTitle());
+  ["Gruppe","Gewicht","Tag","Stufe (1 = oben)","Status"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));let r=3;
+  btGroups().forEach(g=>{if(!g.tags.length){[g.name,g.w||1,"","",""].forEach((v,c)=>_put(S,r,c,v,stTxt("left")));r++;}
+    g.tags.forEach(t=>{[g.name,g.w||1,t.name,t.val||"",t.old?"alt":"aktiv"].forEach((v,c)=>_put(S,r,c,v,stTxt("left")));r++;});});
+  _fin(wb,"Balance-Tags",S,[20,9,24,16,9]);}
+function parseBalTagRows(rows){const hr=_findHeader(rows,"Gruppe");if(hr<0)return;const H=rows[hr];const ci=n=>_colIdx(H,n);const G=[];
+  for(let i=hr+1;i<rows.length;i++){const r=rows[i];const gn=String(r[ci("Gruppe")]||"").trim();if(!gn)continue;let g=G.find(x=>x.name===gn);
+    if(!g){const w=parseFloat(String(r[ci("Gewicht")]||"").replace(",","."));g={id:btUid(),name:gn,w:w>0?w:1,tags:[]};G.push(g);}
+    const tn=String(r[ci("Tag")]||"").trim();if(!tn)continue;const v=parseInt(r[ci("Stufe (1 = oben)")],10);g.tags.push({name:tn,val:v>0?v:null,old:/^alt/i.test(String(r[ci("Status")]||""))||undefined});}
+  balTagCfg().groups=G;}
 
 /* BALANCE history */
 function renderBalance(){
@@ -1041,7 +1121,7 @@ function renderGesamt(){
     h+=`<div class="wkcard ${rel}" data-wk="${wk}"${tint?` style="background:${tint}"`:""}><div class="wkhd"><span class="wn">Woche ${isoWeekNo(wk)}</span><span class="wr">${fmtRange(wk)}</span>${tag}</div>`;
     const gdone=!!dimCfg(sp,dim).done[wk];
     h+=`<div class="dimrow gesrow${gdone?' is-done':''}"><span class="dimlab">Gesamt</span>${gf.sel}${gf.mark}${doneChk(sp,dim,wk)}${settings.showGesamtText?cmtInput(sp,dim,wk):""}</div>`;
-    if(settings.gesamtShowBalance){const bv=settings.balanceRatings[wk]||"";const bdone=!!dimCfg("balance","all").done[wk];h+=`<div class="dimrow gesrow${bdone?' is-done':''}"><span class="dimlab">Load:Rec</span><select class="phase narrow" data-bal="${wk}" style="${bv?`background:${balColor(bv)};color:#fff;border-color:${balColor(bv)}`:'background:transparent;color:var(--muted);border-style:solid'}">${balOptions(bv)}</select>${doneChk("balance","all",wk)}${settings.showBalText?cmtInput("balance","all",wk):""}</div>`;}
+    if(settings.gesamtShowBalance){const bv=settings.balanceRatings[wk]||"";const bdone=!!dimCfg("balance","all").done[wk];h+=`<div class="dimrow gesrow${bdone?' is-done':''}"><span class="dimlab">Load:Rec</span><select class="phase narrow" data-bal="${wk}" style="${bv?`background:${balColor(bv)};color:#fff;border-color:${balColor(bv)}`:'background:transparent;color:var(--muted);border-style:solid'}">${balOptions(bv)}</select><button type="button" class="bttagbtn${btSel(wk).length?" has":""}" data-btopen="${wk}" title="Mit Tags bewerten">${btSel(wk).length?"#"+btSel(wk).length:"#"}</button>${doneChk("balance","all",wk)}${settings.showBalText?cmtInput("balance","all",wk):""}</div>`;}
     if(vis.length){
       h+=`<div class="aspline asphd"><span class="asplab"></span><span class="aspcell asph">Volumen</span><span class="aspcell asph">Intensität</span></div>`;
       vis.forEach(([key])=>{h+=`<div class="aspline"><span class="asplab">${BSHORT[key]}</span>${aspPhaseSelect(key,"vol",wk,rel)}${aspPhaseSelect(key,"int",wk,rel)}</div>`;});
@@ -1272,10 +1352,10 @@ function buildSignalSheet(wb){
 }
 function buildBalanceSheet(wb){
   const S=_mk();_put(S,0,0,"Balance — Load : Recovery",stTitle());
-  ["KW","Zeitraum","Woche (Montag)","Urteil"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));
-  const cur=weekKey(new Date()),set=new Set(sportWeeks().filter(w=>w<=cur));Object.keys(settings.balanceRatings).forEach(w=>set.add(w));
-  let r=3;[...set].sort().forEach(w=>{const val=settings.balanceRatings[w]||"";_put(S,r,0,"KW"+isoWeekNo(w),stTxt("center"));_put(S,r,1,fmtRange(w),stTxt("left"));_put(S,r,2,w,stTxt("center"));_put(S,r,3,val,stBal(val));r++;});
-  _fin(wb,"Balance",S,[7,17,15,28]);
+  ["KW","Zeitraum","Woche (Montag)","Urteil","Tags"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));
+  const cur=weekKey(new Date()),set=new Set(sportWeeks().filter(w=>w<=cur));Object.keys(settings.balanceRatings).forEach(w=>set.add(w));Object.keys(balTagCfg()&&settings.balWeekTags).forEach(w=>set.add(w));
+  let r=3;[...set].sort().forEach(w=>{const val=settings.balanceRatings[w]||"";_put(S,r,0,"KW"+isoWeekNo(w),stTxt("center"));_put(S,r,1,fmtRange(w),stTxt("left"));_put(S,r,2,w,stTxt("center"));_put(S,r,3,val,stBal(val));_put(S,r,4,btSel(w).join("; "),stTxt("left"));r++;});
+  _fin(wb,"Balance",S,[7,17,15,28,40]);buildBalTagSheet(wb);
 }
 function buildPhasenSheet(wb){const S=_mk();_put(S,0,0,"Phasen",stTitle());["Name","Farbe (Hex)","Vorschau"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));let r=3;settings.phases.forEach(p=>{_put(S,r,0,p,stTxt("left"));_put(S,r,1,"#"+hexRgb(phaseColor(p)),stTxt("center"));_put(S,r,2,p,stPhase(p));r++;});_fin(wb,"Phasen",S,[20,14,18]);}
 function buildSkalaSheet(wb){const S=_mk();_put(S,0,0,"Load-:-Recovery-Skala",stTitle());["Stufe","Bezeichnung","Vorschau"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));let r=3;settings.balanceScale.forEach((l,i)=>{_put(S,r,0,i+1,stTxt("center"));_put(S,r,1,l,stTxt("left"));_put(S,r,2,l,stBal(l));r++;});_fin(wb,"Skala",S,[7,30,20]);}
@@ -1425,7 +1505,9 @@ function importMappeWb(wb,silent){
   if(!silent&&!confirm("Excel importieren? Plan, Bewertungen, Phasen, Skala und Einstellungen aus der Datei ersetzen den aktuellen Stand. Messdaten bleiben unverändert."))return;
   const ph=S("Phasen");if(ph){const hr=_findHeader(ph,"Name");if(hr>=0){const names=[],cols={};for(let i=hr+1;i<ph.length;i++){const nm=(ph[i][0]||"").toString().trim();if(!nm)continue;names.push(nm);let c=(ph[i][1]||"").toString().trim();if(c){if(c[0]!=="#")c="#"+c;cols[nm]=c;}}if(names.length){settings.phases=names;settings.phaseColors=cols;seedPhaseColors();}}}
   const sk=S("Skala");if(sk){const hr=_findHeader(sk,"Bezeichnung");if(hr>=0){const arr=[];for(let i=hr+1;i<sk.length;i++){const l=(sk[i][1]||"").toString().trim();if(l)arr.push(l);}if(arr.length)settings.balanceScale=arr;}}
-  const bal=S("Balance");if(bal){const hr=_findHeader(bal,"Woche (Montag)");if(hr>=0){const H=bal[hr],ci=_colIdx(H,"Woche (Montag)"),ui=_colIdx(H,"Urteil");if(ci>=0&&ui>=0)for(let i=hr+1;i<bal.length;i++){const wk=normWk(bal[i][ci]);if(!wk)continue;const v=(bal[i][ui]||"").toString().trim();if(v)settings.balanceRatings[wk]=v;else delete settings.balanceRatings[wk];}}}
+  const bal=S("Balance");if(bal){const hr=_findHeader(bal,"Woche (Montag)");if(hr>=0){const H=bal[hr],ci=_colIdx(H,"Woche (Montag)"),ui=_colIdx(H,"Urteil");const ti=_colIdx(H,"Tags");if(ci>=0&&ui>=0)for(let i=hr+1;i<bal.length;i++){const wk=normWk(bal[i][ci]);if(!wk)continue;const v=(bal[i][ui]||"").toString().trim();if(v)settings.balanceRatings[wk]=v;else delete settings.balanceRatings[wk];
+    if(ti>=0){balTagCfg();const tg=String(bal[i][ti]||"").split(/[;,]/).map(x=>x.trim().replace(/^#/,"")).filter(Boolean);if(tg.length)settings.balWeekTags[wk]=tg;else delete settings.balWeekTags[wk];}}}}
+  const btg=S("Balance-Tags");if(btg)parseBalTagRows(btg);
   const se=S("Einstellungen");if(se){const hr=_findHeader(se,"Einstellung");const st=hr>=0?hr+1:0;for(let i=st;i<se.length;i++)applyXlsxSetting(se[i][0],se[i][1]);}
   const kx=S("Kraft-Übungen");if(kx){const hr=_findHeader(kx,"ID");if(hr>=0){const H=kx[hr],ii=_colIdx(H,"ID"),vi=_colIdx(H,"Volumen-Basis"),ni=_colIdx(H,"Intensität-Basis"),ai=_colIdx(H,"Aktiv");for(let i=hr+1;i<kx.length;i++){const id=(kx[i][ii]||"").toString().trim();if(!id||!settings.strength.exercises[id])continue;const ec=settings.strength.exercises[id];const vb=(kx[i][vi]||"").toString().toLowerCase();if(vb)ec.volBasis=/ton/.test(vb)?"tonnage":"sets";const ib=(kx[i][ni]||"").toString().toLowerCase();if(ib)ec.intBasis=/rir/.test(ib)?"rir":"kg";const ak=(kx[i][ai]||"").toString().toLowerCase();if(ak)ec.include=!/nein|no|false|^0$/.test(ak);}}}
   [["Klettern","klettern"],["Velo","velo"],["Kickbox","kickbox"],["Ausdauer-Plan","ausdauer"]].forEach(([sn,key])=>{const rows=S(sn);if(rows)_parseBereich(rows,key);});
@@ -1433,7 +1515,7 @@ function importMappeWb(wb,silent){
   const kr=S("Kraft");if(kr){const hr=_findHeader(kr,"Woche (Montag)");if(hr>=0){const H=kr[hr],ki=_colIdx(H,"Kategorie"),wi=_colIdx(H,"Woche (Montag)"),vpp=_colIdx(H,"Vol Plan-Phase"),vpe=_colIdx(H,"Vol Ist-Phase"),ipp=_colIdx(H,"Int Plan-Phase"),ipe=_colIdx(H,"Int Ist-Phase"),vni=_colIdx(H,"Vol Notiz"),ini=_colIdx(H,"Int Notiz");for(let i=hr+1;i<kr.length;i++){const ck=bereichKeyFromLabel(kr[i][ki]),wk=normWk(kr[i][wi]);if(!ck||ck.indexOf("kraft_")!==0||!wk)continue;const vdc=dimCfg(ck,"vol"),idc=dimCfg(ck,"int");_setPhase(vdc,wk,kr[i][vpp],kr[i][vpe]);_setPhase(idc,wk,kr[i][ipp],kr[i][ipe]);_setNote(vdc,wk,vni>=0?kr[i][vni]:"");_setNote(idc,wk,ini>=0?kr[i][ini]:"");}}}
   const ge=S("Gesamt");if(ge){const hr=_findHeader(ge,"Woche (Montag)");if(hr>=0){const H=ge[hr],wi=_colIdx(H,"Woche (Montag)"),pp=_colIdx(H,"Plan-Phase"),pe=_colIdx(H,"Ist-Phase"),no=_colIdx(H,"Notiz"),dc=dimCfg("gesamt","all");for(let i=hr+1;i<ge.length;i++){const wk=normWk(ge[i][wi]);if(!wk)continue;_setPhase(dc,wk,pp>=0?ge[i][pp]:"",pe>=0?ge[i][pe]:"");_setNote(dc,wk,no>=0?ge[i][no]:"");}}}
   saveSettings();refreshSeries();saveData();
-  buildPhaseEditor();buildListEditor("scaleEditor",settings.balanceScale,true,"Stufe");buildWeekSelects();buildAggList();buildStrengthEditor();
+  buildPhaseEditor();buildListEditor("scaleEditor",settings.balanceScale,true,"Stufe");buildBalTagEditor();buildWeekSelects();buildAggList();buildStrengthEditor();
   syncSeg("segWeek","week","data-w");syncSeg("segColor","color","data-c");syncSeg("segTheme","theme","data-t");applyTheme();render();
   if(!silent)alert("Excel importiert.");return true;}
 
@@ -1449,7 +1531,7 @@ function importData(file){const fr=new FileReader();fr.onload=e=>{let p;try{p=JS
   settings.phaseColors=Object.assign({},settings.phaseColors||{});settings.avgWindow=(+settings.avgWindow>0)?+settings.avgWindow:6;seedPhaseColors();
   DATA=p.data||null;saveSettings();
   if(DATA){refreshSeries();saveData();}else{try{localStorage.removeItem("signalpult.data");}catch(_){}}
-  buildPhaseEditor();buildListEditor("scaleEditor",settings.balanceScale,true,"Stufe");buildWeekSelects();buildAggList();buildStrengthEditor();
+  buildPhaseEditor();buildListEditor("scaleEditor",settings.balanceScale,true,"Stufe");buildBalTagEditor();buildWeekSelects();buildAggList();buildStrengthEditor();
   syncSeg("segWeek","week","data-w");syncSeg("segColor","color","data-c");syncSeg("segTheme","theme","data-t");applyTheme();render();
   alert("Import erfolgreich.");};fr.readAsText(file);}
 
@@ -1498,7 +1580,12 @@ function navOrder(){const sports=SPORT_ORDER.slice().sort((a,b)=>(settings.gesam
 function buildNav(){const el=$("#navMode");if(!el)return;el.innerHTML=navOrder().map(o=>`<button data-m="${o.m}" aria-pressed="${settings.mode===o.m?"true":"false"}">${o.l}</button>`).join("");}
 function currentViewSel(){return zoomed?"#zoomView":settings.mode==="gesamt"?"#gesamtView":settings.mode==="signale"?"#signaleView":settings.mode==="balance"?"#balanceView":settings.mode==="ausdauer"?"#ausdauerView":settings.mode==="makro"?"#makroView":"#sportView";}
 function captureAnchor(){const els=document.querySelectorAll(currentViewSel()+" [data-wk]");let best=null;const ay=120;els.forEach(el=>{const t=el.getBoundingClientRect().top;if(best===null||Math.abs(t-ay)<Math.abs(best.top-ay))best={wk:el.getAttribute("data-wk"),top:t};});return best;}
-function setMode(m){if(m===settings.mode)return;const a=captureAnchor();settings.mode=m;saveSettings();render();requestAnimationFrame(()=>{if(a){const el=document.querySelector(currentViewSel()+'[data-wk="'+a.wk+'"]')||document.querySelector(currentViewSel()+' [data-wk="'+a.wk+'"]');if(el){window.scrollBy(0,el.getBoundingClientRect().top-a.top);return;}}window.scrollTo(0,0);});}
+/* Reiter öffnen → aktuelle Woche oben; ältere Wochen liegen darüber (nach oben scrollen) */
+function scrollToCurrentWeek(smooth){const cur=weekKey(new Date());const v=currentViewSel();
+  const el=document.querySelector(v+' .wkcard.current')||document.querySelector(v+' .wkcard[data-wk="'+cur+'"]')||document.querySelector(v+' [data-wk="'+cur+'"]');
+  if(!el){window.scrollTo(0,0);return;}const hd=document.querySelector("header.top");const off=(hd?hd.getBoundingClientRect().height:0)+10;
+  window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-off),behavior:smooth?"smooth":"auto"});}
+function setMode(m){if(m===settings.mode){scrollToCurrentWeek(true);return;}settings.mode=m;saveSettings();render();requestAnimationFrame(()=>requestAnimationFrame(()=>scrollToCurrentWeek(false)));}
 
 /* editors */
 function buildListEditor(containerId,arr,withIndex,addLabel){
@@ -1821,7 +1908,7 @@ var LINK = (function(){
 })();
 
 /* ---- Planung ↔ Planungsmappe ---- */
-const PLAN_SHEETS=["Übersicht","Gesamt","Ziele","Klettern","Velo","Kickbox","Kraft","Makroplan","Makro-Phasen","Ausdauer-Plan","Ausdauer","Velo-Leistung","Load-Recovery","Balance","Phasen","Skala","Kraft-Übungen","Einstellungen"];
+const PLAN_SHEETS=["Übersicht","Gesamt","Ziele","Klettern","Velo","Kickbox","Kraft","Makroplan","Makro-Phasen","Ausdauer-Plan","Ausdauer","Velo-Leistung","Load-Recovery","Balance","Balance-Tags","Phasen","Skala","Kraft-Übungen","Einstellungen"];
 const PLAN_LINK={
   key:"planung", ownFirst:true, saveDelay:4000,
   slots:[{id:"mappe",label:"Planungsmappe",write:true,suggest:"planungsmappe.xlsx",help:"Gemeinsame Datei aller drei Apps. Die Planung schreibt Plan, Phasen, Texte und Auswertung hinein und liest Tracking-Daten und Ziel-Notizen daraus."},
@@ -1839,7 +1926,7 @@ const PLAN_LINK={
     return "Trainingsdatei gelesen: "+parts.join(", ");},
   isDirty:()=>planDirty,
   markClean:()=>{planDirty=false;},
-  afterChange:()=>{try{buildPhaseEditor();buildWeekSelects();buildAggList();buildStrengthEditor();}catch(e){}render();},
+  afterChange:()=>{try{buildPhaseEditor();buildBalTagEditor();buildWeekSelects();buildAggList();buildStrengthEditor();}catch(e){}render();},
   ui:{btn:"btn ghost",primary:"btn",hint:"fhint"}
 };
 document.addEventListener("change",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.endsp!=null){const c=endCfg();c.sel[t.dataset.endsp]=!!t.checked;refreshSeries();saveSettings();saveData();render();return;}if(!t||!t.id)return;
@@ -1858,6 +1945,7 @@ window.addEventListener("unhandledrejection",e=>showAppError("Hintergrund",e.rea
   try{render();}catch(e){showAppError("Start · Anzeige",e);}
   planDirty=false;
   try{LINK.init(PLAN_LINK);}catch(e){showAppError("Start · Dateien verbinden",e);}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>scrollToCurrentWeek(false)));
 })();
 </script>
 </body>
