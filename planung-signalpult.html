@@ -58,6 +58,8 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;backgroun
 .hint{font-size:12.5px;color:var(--muted);background:var(--focus-bg);border:1px solid var(--line);border-radius:9px;padding:10px 13px;margin:14px 0}
 .grouplab{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:22px 2px 8px}
 .wkcard{border:1px solid var(--line);border-radius:13px;padding:13px 15px;margin-bottom:11px;background:var(--panel)}
+.vtop{padding-top:6px}
+.vtop+.grouplab{margin-top:10px}
 .wkcard.current{border:3px solid var(--recovery);box-shadow:0 2px 10px color-mix(in srgb,var(--recovery) 22%,transparent);padding:11px 13px}
 .wkcard.future{background:color-mix(in srgb,var(--panel) 70%,var(--paper))}
 .wkhd{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
@@ -1580,9 +1582,15 @@ function navOrder(){const sports=SPORT_ORDER.slice().sort((a,b)=>(settings.gesam
 function buildNav(){const el=$("#navMode");if(!el)return;el.innerHTML=navOrder().map(o=>`<button data-m="${o.m}" aria-pressed="${settings.mode===o.m?"true":"false"}">${o.l}</button>`).join("");}
 function currentViewSel(){return zoomed?"#zoomView":settings.mode==="gesamt"?"#gesamtView":settings.mode==="signale"?"#signaleView":settings.mode==="balance"?"#balanceView":settings.mode==="ausdauer"?"#ausdauerView":settings.mode==="makro"?"#makroView":"#sportView";}
 function captureAnchor(){const els=document.querySelectorAll(currentViewSel()+" [data-wk]");let best=null;const ay=120;els.forEach(el=>{const t=el.getBoundingClientRect().top;if(best===null||Math.abs(t-ay)<Math.abs(best.top-ay))best={wk:el.getAttribute("data-wk"),top:t};});return best;}
-/* Reiter öffnen → aktuelle Woche oben; ältere Wochen liegen darüber (nach oben scrollen) */
+/* Kopfbereich (Titel, Anzeigen, Hinweise) direkt über „Diese Woche“ stellen – vergangene Wochen liegen darüber */
+function arrangeWeekViews(){["#gesamtView","#sportView","#ausdauerView"].forEach(sel=>{const v=document.querySelector(sel);if(!v||v.classList.contains("hidden")||v.querySelector(":scope > .vtop"))return;
+    const labs=[...v.querySelectorAll(":scope > .grouplab")];const past=labs.find(l=>/^Vergangene Wochen/.test(l.textContent.trim()));const cur=labs.find(l=>l.textContent.trim()==="Diese Woche");
+    if(!past||!cur||!(past.compareDocumentPosition(cur)&Node.DOCUMENT_POSITION_FOLLOWING))return;
+    const box=document.createElement("div");box.className="vtop";while(v.firstChild&&v.firstChild!==past)box.appendChild(v.firstChild);v.insertBefore(box,cur);});}
+{const _r=render;render=function(){const out=_r.apply(this,arguments);try{arrangeWeekViews();}catch(e){console.warn(e);}return out;};}
+/* Reiter öffnen → Kopfbereich + aktuelle Woche oben; ältere Wochen liegen darüber (nach oben scrollen) */
 function scrollToCurrentWeek(smooth){const cur=weekKey(new Date());const v=currentViewSel();
-  const el=document.querySelector(v+' .wkcard.current')||document.querySelector(v+' .wkcard[data-wk="'+cur+'"]')||document.querySelector(v+' [data-wk="'+cur+'"]');
+  const el=document.querySelector(v+' > .vtop')||document.querySelector(v+' .wkcard.current')||document.querySelector(v+' .wkcard[data-wk="'+cur+'"]')||document.querySelector(v+' [data-wk="'+cur+'"]');
   if(!el){window.scrollTo(0,0);return;}const hd=document.querySelector("header.top");const off=(hd?hd.getBoundingClientRect().height:0)+10;
   window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-off),behavior:smooth?"smooth":"auto"});}
 function setMode(m){if(m===settings.mode){scrollToCurrentWeek(true);return;}settings.mode=m;saveSettings();render();requestAnimationFrame(()=>requestAnimationFrame(()=>scrollToCurrentWeek(false)));}
