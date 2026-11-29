@@ -16,15 +16,15 @@
   --recovery:#2E6F72;--recovery-soft:#E4F0EF;
   --load:#9A6B12;--load-soft:#F3EBD8;
   --pos:#3C7A33;--neg:#B23A2E;
-  --focus-bg:#F1F2EC;--accent2:#7A4FB0;--accent2-soft:#EFE8F7;
+  --focus-bg:#F1F2EC;--accent2:#7A4FB0;--accent2-soft:#EFE8F7;--headslot:#E8E9E1;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --paper:#14150F;--panel:#1C1E17;--ink:#ECEDE4;--muted:#9DA294;--faint:#71766A;--line:#2C2E25;--line-strong:#3A3D31;
-  --recovery:#5FB3B4;--recovery-soft:#17322E;--load:#D9A54A;--load-soft:#332812;--pos:#6FB85F;--neg:#E4675A;--focus-bg:#20221A;--accent2:#B79BE0;--accent2-soft:#241A33;}}
+  --recovery:#5FB3B4;--recovery-soft:#17322E;--load:#D9A54A;--load-soft:#332812;--pos:#6FB85F;--neg:#E4675A;--focus-bg:#20221A;--accent2:#B79BE0;--accent2-soft:#241A33;--headslot:#262820;}}
 :root[data-theme="dark"]{
   --paper:#14150F;--panel:#1C1E17;--ink:#ECEDE4;--muted:#9DA294;--faint:#71766A;--line:#2C2E25;--line-strong:#3A3D31;
-  --recovery:#5FB3B4;--recovery-soft:#17322E;--load:#D9A54A;--load-soft:#332812;--pos:#6FB85F;--neg:#E4675A;--focus-bg:#20221A;--accent2:#B79BE0;--accent2-soft:#241A33;}
+  --recovery:#5FB3B4;--recovery-soft:#17322E;--load:#D9A54A;--load-soft:#332812;--pos:#6FB85F;--neg:#E4675A;--focus-bg:#20221A;--accent2:#B79BE0;--accent2-soft:#241A33;--headslot:#262820;}
 *{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{margin:0;background:var(--paper);color:var(--ink)}
@@ -44,6 +44,12 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;backgroun
 .nav{display:flex;gap:2px;padding:6px 0 0;min-width:min-content}
 .nav button{flex:0 0 auto;font-family:inherit;font-size:14px;font-weight:600;color:var(--muted);background:transparent;border:none;border-bottom:2px solid transparent;padding:9px 13px 11px;cursor:pointer;white-space:nowrap}
 .nav button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--recovery)}
+.subnavwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--paper);border-bottom:1px solid var(--line)}
+.subnav{display:flex;gap:6px;padding:7px 0;min-width:min-content}
+.subnav button{flex:0 0 auto;font:inherit;font-size:13px;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line-strong);border-radius:16px;padding:5px 12px;cursor:pointer;white-space:nowrap}
+.subnav button[aria-pressed="true"]{background:var(--recovery);border-color:var(--recovery);color:#fff}
+.erhrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.erhv{font-weight:700;font-size:15px}.erhd{font-size:12.5px;min-width:86px;text-align:right}
 
 .viewhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 4px}
 .viewhead h2{font-size:20px;margin:0;letter-spacing:-0.01em}
@@ -58,8 +64,15 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;backgroun
 .hint{font-size:12.5px;color:var(--muted);background:var(--focus-bg);border:1px solid var(--line);border-radius:9px;padding:10px 13px;margin:14px 0}
 .grouplab{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:22px 2px 8px}
 .wkcard{border:1px solid var(--line);border-radius:13px;padding:13px 15px;margin-bottom:11px;background:var(--panel)}
-.vtop{padding-top:6px}
-.vtop+.grouplab{margin-top:10px}
+#viewHeadSlot{background:var(--headslot);border-top:1px solid var(--line-strong);box-shadow:0 1px 0 var(--line-strong)}
+#viewHeadSlot .vhbody .hint,#viewHeadSlot .vhbody .aspToggles{background:var(--panel)}
+#viewHeadSlot .vhbar{display:flex}
+.vhtog{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px;background:none;border:0;padding:8px 2px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;text-align:left}
+.vhtog b{color:var(--ink)}.vhtog i{font-style:normal;font-weight:600;color:var(--recovery);white-space:nowrap}
+#viewHeadSlot .vhbody{display:none;max-height:46vh;overflow:auto;padding-bottom:8px}
+#viewHeadSlot.open .vhbody{display:block}
+#viewHeadSlot .vhbody .viewhead{margin-top:0}
+#viewHeadSlot .vhbody .viewhead h2{display:none}
 .wkcard.current{border:3px solid var(--recovery);box-shadow:0 2px 10px color-mix(in srgb,var(--recovery) 22%,transparent);padding:11px 13px}
 .wkcard.future{background:color-mix(in srgb,var(--panel) 70%,var(--paper))}
 .wkhd{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
@@ -218,14 +231,24 @@ table.zoom tbody tr:active td{background:var(--recovery-soft)}
 .btchip{border:1px solid var(--line-strong);background:transparent;color:var(--ink);border-radius:14px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;min-height:34px}
 .btchip small{font-size:10.5px;opacity:.65;margin-left:4px;font-weight:700}
 .btchip.on{border-color:var(--recovery,#2E6F72);background:var(--recovery-soft,#E4F0EF);color:var(--recovery,#2E6F72);font-weight:600}
-.btscale{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-top:8px}
-.btst{border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 6px;font:inherit;cursor:pointer;text-align:center;min-height:52px}
-.btst b{display:block;font-size:16px}.btst span{display:block;font-size:12px;color:var(--muted)}
+.btscale{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin-top:8px}
+.btst{border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);border-radius:10px;padding:7px 3px;font:inherit;cursor:pointer;text-align:center;min-height:52px;min-width:0}
+.btst b{display:block;font-size:16px}.btst span{display:block;font-size:11px;line-height:1.2;color:var(--muted);hyphens:auto;overflow-wrap:anywhere}
 .btst i{display:block;font-style:normal;font-size:10px;font-weight:700;color:#2F6DB5;margin-top:1px}
 .btst.sug{background:#E2EDFA;border-color:#2F6DB5;box-shadow:0 0 0 1px #2F6DB5 inset}.btst.sug b{color:#2F6DB5}
 .btst[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}.btst[aria-pressed="true"] span,.btst[aria-pressed="true"] i{color:#fff;opacity:.9}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btst.sug{background:#16273D;border-color:#7DB0EA;box-shadow:0 0 0 1px #7DB0EA inset}:root:not([data-theme="light"]) .btst.sug b,:root:not([data-theme="light"]) .btst i{color:#7DB0EA}}
 :root[data-theme="dark"] .btst.sug{background:#16273D;border-color:#7DB0EA;box-shadow:0 0 0 1px #7DB0EA inset}:root[data-theme="dark"] .btst.sug b,:root[data-theme="dark"] .btst i{color:#7DB0EA}
+.btgw{font-weight:600;color:var(--muted);letter-spacing:0;text-transform:none;margin-left:4px}
+.bvlist{display:flex;flex-direction:column;gap:6px}
+.bvrow{display:flex;align-items:center;gap:8px;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--panel)}
+.bvlab{min-width:0;display:flex;flex-direction:column;font-size:13px}.bvlab b{font-size:13px}.bvlab .mono{font-size:12px;color:var(--muted)}
+.bvbtns{display:flex;gap:4px;flex:0 0 auto}
+.bvb{width:34px;height:34px;border-radius:8px;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.bvb.sug{background:#E2EDFA;border-color:#2F6DB5;color:#2F6DB5;box-shadow:0 0 0 1px #2F6DB5 inset}
+.bvb[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}
+:root[data-theme="dark"] .bvb.sug{background:#16273D;border-color:#7DB0EA;color:#7DB0EA}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bvb.sug{background:#16273D;border-color:#7DB0EA;color:#7DB0EA}}
 .bttagbtn{border:1px dashed var(--line-strong);background:transparent;color:var(--muted);border-radius:8px;min-width:34px;height:30px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-left:4px}
 .bttagbtn.has{border-style:solid;border-color:var(--recovery,#2E6F72);color:var(--recovery,#2E6F72)}
 .btgset{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
@@ -329,6 +352,7 @@ tr.excl td{opacity:.45}
   <section id="balanceView" class="hidden"></section>
   <section id="ausdauerView" class="hidden"></section>
   <section id="makroView" class="hidden"></section>
+  <section id="erhView" class="hidden"></section>
   <div id="mkSheetRoot"></div>
   <section class="empty hidden" id="emptyState">
     <div class="drop" id="dropZone">
@@ -359,8 +383,8 @@ tr.excl td{opacity:.45}
     <div class="fhint">Deine Worte für das wöchentliche Verhältnis-Urteil, geordnet von oben (Recovery im Griff) nach unten (Deload nötig).</div>
     <div id="scaleEditor"></div></div>
 
-  <div class="field"><div class="flab">Load:Recovery-Tags</div>
-    <div class="fhint">Tags für die Wochenbewertung (z. B. Schlaf: gut / unruhig, Stress: hoch, Muskelkater). Jeder Tag zeigt auf eine Stufe der Skala oben (1 = oberste). Vorschlag = je Gruppe Ø der gewählten Tags, Gruppen gewichtet mit dem Faktor ×. „alt“ = beim Bewerten ausblenden.</div>
+  <div class="field"><div class="flab">Load:Recovery – Tags &amp; Gewicht der Werte</div>
+    <div class="fhint">Der Vorschlag kombiniert deine Einzelbewertungen der Werte (Gruppe „Werte“) mit Tag-Gruppen (z. B. Schlaf: gut / unruhig, Stress: hoch, Muskelkater). Jeder Tag zeigt auf eine Stufe der Skala oben (1 = oberste). Vorschlag = je Gruppe Ø, Gruppen gewichtet mit dem Faktor ×. „alt“ = beim Bewerten ausblenden.</div>
     <div id="balTagEditor"></div></div>
 
   <div class="field"><div class="flab">Sichtbare Wochen (Sport- &amp; Kraft-Tab)</div>
@@ -1029,16 +1053,33 @@ const btGroups=()=>balTagCfg().groups;
 const btSel=wk=>(balTagCfg(),settings.balWeekTags[wk]||[]);
 const btUid=()=>"bt"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const btF1=x=>(Math.round(x*10)/10).toString().replace(".",",");
+/* Werte einzeln bewerten: Wochenwert + Abweichung zum Ø als Referenz, Vorschlag je Wert aus der Abweichung */
+const BAL_VAL_IDS=["hrv","ruhehf","ans","schlaf","schlafd","cmj","jump","griff","ef"];
+function balValCfg(){if(!settings.balValRatings||typeof settings.balValRatings!=="object")settings.balValRatings={};if(!(+settings.balValW>0))settings.balValW=2;return settings.balValRatings;}
+function balValRef(m,wk){const s=series(m.id);const cur=s.find(x=>x.wk===wk);const prior=s.filter(x=>x.wk<wk&&x.value!=null).slice(-settings.avgWindow);
+  const avg=prior.length?prior.reduce((a,x)=>a+x.value,0)/prior.length:null;return {v:cur?cur.value:null,avg,d:cur&&avg!=null?cur.value-avg:null};}
+/* Vorschlag aus der Abweichung: besser → oberste Stufe … deutlich schlechter → unterste (Schwellen je Wertetyp) */
+function balValSuggest(m,r){const n=settings.balanceScale.length;if(r.d==null||n<2)return null;const better=m.dir==="down"?-r.d:r.d;
+  let lim;if(m.id==="ans")lim=[1,3];else if(m.unit==="%")lim=[2,5];else{const base=Math.abs(r.avg)||1;const pct=better/base*100;return pick(pct,[3,8]);}
+  return pick(better,lim);function pick(x,[a,b]){const f=x>=a?0:x>-a?1/3:x>-b?2/3:1;return 1+Math.round(f*(n-1));}}
+function balValRows(wk){balValCfg();const R=settings.balValRatings[wk]||{};
+  return BAL_VAL_IDS.map(id=>METRICS.find(m=>m.id===id)).filter(Boolean).map(m=>({m,r:balValRef(m,wk),sel:R[m.id]||null})).filter(x=>x.r.v!=null||x.sel);}
 function btSuggest(wk){const n=settings.balanceScale.length;const L=btSel(wk).map(x=>String(x).toLowerCase());let sw=0,sv=0;const parts=[];
+  {const vals=balValRows(wk).map(x=>+x.sel).filter(x=>x>=1&&x<=n);if(vals.length){const a=vals.reduce((x,y)=>x+y,0)/vals.length,w=+settings.balValW>0?+settings.balValW:2;sw+=w;sv+=a*w;parts.push({g:"Werte",avg:a,w});}}
   btGroups().forEach(g=>{const vals=g.tags.filter(t=>L.includes(t.name.toLowerCase())).map(t=>+t.val).filter(x=>x>=1&&x<=n);if(!vals.length)return;
     const a=vals.reduce((x,y)=>x+y,0)/vals.length,w=+g.w>0?+g.w:1;sw+=w;sv+=a*w;parts.push({g:g.name,avg:a,w});});
   const v=sw?Math.max(1,Math.min(n,Math.floor(sv/sw+0.5))):null;return {v,label:v?settings.balanceScale[v-1]:null,parts,raw:sw?sv/sw:null};}
 function balEditorHtml(wk){const sc=settings.balanceScale;const sel=btSel(wk);const cur=settings.balanceRatings[wk]||"";const sg=btSuggest(wk);const G=btGroups();
-  let h="";
+  let h="";const VR=balValRows(wk);
+  if(VR.length){h+=`<div class="bttg"><div class="btglab">Werte <span class="btgw">×${btF1(+settings.balValW||2)}</span></div><div class="bvlist">${VR.map(({m,r,sel})=>{const su=balValSuggest(m,r);const cls=r.d==null?"":deltaClass(m,Math.round(r.d*10)/10);
+      return `<div class="bvrow"><div class="bvlab"><b>${esc(m.label)}</b><span class="mono">${r.v!=null?fmtNum(r.v)+(m.unit||""):"–"}${r.avg!=null?` · Ø${settings.avgWindow} ${fmtNum(r.avg)}`:""}${r.d!=null?` · <span class="${cls}">${fmtDelta(r.d)}</span>`:""}</span></div>
+        <div class="bvbtns">${sc.map((l,i)=>{const on=+sel===i+1,sg2=su===i+1&&!on;return `<button type="button" class="bvb ${sg2?"sug":""}" aria-pressed="${on}" data-bvw="${wk}" data-m="${m.id}" data-v="${i+1}" title="${esc(l)}" style="--c:${balColor(l)}">${i+1}</button>`;}).join("")}</div></div>`;}).join("")}</div></div>`;}
+  else h+=`<p class="fhint" style="margin:0 0 8px">Für diese Woche sind noch keine Erholungswerte geladen – bewerte mit Tags oder direkt.</p>`;
   if(G.length){h+=G.map(g=>{const ts=g.tags.filter(t=>!t.old||sel.includes(t.name));if(!ts.length)return "";
       return `<div class="bttg"><div class="btglab">${esc(g.name)}</div><div class="btchips">${ts.map(t=>`<button type="button" class="btchip ${sel.includes(t.name)?"on":""}" data-btt="${wk}" data-n="${esc(t.name)}">#${esc(t.name)}${t.val?`<small>${t.val}</small>`:""}</button>`).join("")}</div></div>`;}).join("");}
-  else h+=`<p class="fhint" style="margin:0 0 8px">Noch keine Tags. Lege sie unter <b>Einstellungen ▸ Load:Recovery-Tags</b> an – dann schlägt die App das Urteil vor.</p>`;
-  h+=`<div class="btscale">${sc.map((l,i)=>{const on=cur===l,sug=sg.v===i+1&&!on;return `<button type="button" class="btst ${sug?"sug":""}" aria-pressed="${on}" data-bts="${wk}" data-l="${esc(l)}" style="--c:${balColor(l)}"><b>${i+1}</b><span>${esc(l)}</span>${sg.v===i+1?"<i>Vorschlag</i>":""}</button>`;}).join("")}</div>`;
+  else h+=`<p class="fhint" style="margin:0 0 8px">Noch keine Tags. <button type="button" class="linkbtn" data-btmanage="1">Tags anlegen ›</button></p>`;
+  if(G.length)h+=`<p class="fhint" style="margin:0 0 4px;text-align:right"><button type="button" class="linkbtn" data-btmanage="1">Tags verwalten ›</button></p>`;
+  h+=`<div class="btglab" style="margin-top:10px">Gesamturteil</div><div class="btscale" style="margin-top:4px">${sc.map((l,i)=>{const on=cur===l,sug=sg.v===i+1&&!on;return `<button type="button" class="btst ${sug?"sug":""}" aria-pressed="${on}" data-bts="${wk}" data-l="${esc(l)}" style="--c:${balColor(l)}"><b>${i+1}</b><span>${esc(l)}</span>${sg.v===i+1?"<i>Vorschlag</i>":""}</button>`;}).join("")}</div>`;
   if(sg.parts.length){const one=sg.parts.every(p=>p.w===1);h+=`<p class="fhint" style="margin:6px 0 0">Vorschlag: ${sg.parts.map(p=>esc(p.g)+" Ø"+btF1(p.avg)+(one?"":" ×"+btF1(p.w))).join(one?", ":" + ")} → ${btF1(sg.raw)} → <b>${esc(sg.label)}</b>. Blau = Vorschlag, zum Übernehmen antippen.</p>`;}
   return h;}
 function openBalSheet(wk){mkSheet(`<div class="mkhd"><b>Load : Recovery</b><span>Woche ${isoWeekNo(wk)} · ${fmtRange(wk)}</span></div><div id="btSheetBody" data-btwk="${wk}">${balEditorHtml(wk)}</div>
@@ -1047,14 +1088,19 @@ function btRefresh(wk){const sb=document.querySelector("#btSheetBody");if(sb&&sb
 document.addEventListener("click",e=>{
   const t=e.target.closest&&e.target.closest("[data-btt]");if(t){const wk=t.dataset.btt,n=t.dataset.n;balTagCfg();const a=(settings.balWeekTags[wk]||[]).slice();const i=a.indexOf(n);if(i>=0)a.splice(i,1);else a.push(n);
     if(a.length)settings.balWeekTags[wk]=a;else delete settings.balWeekTags[wk];saveSettings();btRefresh(wk);return;}
+  const bv=e.target.closest&&e.target.closest("[data-bvw]");if(bv){const wk=bv.dataset.bvw,id=bv.dataset.m,v=+bv.dataset.v;balValCfg();const R=settings.balValRatings[wk]=settings.balValRatings[wk]||{};
+    if(R[id]===v)delete R[id];else R[id]=v;if(!Object.keys(R).length)delete settings.balValRatings[wk];saveSettings();btRefresh(wk);return;}
   const s=e.target.closest&&e.target.closest("[data-bts]");if(s){const wk=s.dataset.bts,l=s.dataset.l;if(settings.balanceRatings[wk]===l)delete settings.balanceRatings[wk];else settings.balanceRatings[wk]=l;saveSettings();btRefresh(wk);return;}
-  const o=e.target.closest&&e.target.closest("[data-btopen]");if(o){openBalSheet(o.dataset.btopen);return;}});
+  const o=e.target.closest&&e.target.closest("[data-btopen]");if(o){openBalSheet(o.dataset.btopen);return;}
+  const mg=e.target.closest&&e.target.closest("[data-btmanage]");if(mg){mkClose();buildBalTagEditor();openDrawer();setTimeout(()=>{const f=$("#balTagEditor");if(f)f.closest(".field").scrollIntoView({block:"start"});},80);return;}});
 /* Einstellungen: Gruppen (Name, Gewicht) und Tags (Name, Stufe, alt) */
-function buildBalTagEditor(){const el=$("#balTagEditor");if(!el)return;const sc=settings.balanceScale;const G=btGroups();
-  el.innerHTML=G.map((g,gi)=>`<div class="btgset"><div class="edrow"><input data-btgn="${gi}" value="${esc(g.name)}" placeholder="Gruppe, z. B. Schlaf"><label class="btw">×<input data-btgw="${gi}" type="number" step="0.5" min="0.5" value="${g.w||1}" title="Gewicht der Gruppe"></label><button class="edx" data-btgdel="${gi}" title="Gruppe entfernen">✕</button></div>
+function buildBalTagEditor(){const el=$("#balTagEditor");if(!el)return;const sc=settings.balanceScale;const G=btGroups();balValCfg();
+  el.innerHTML=`<div class="btgset"><div class="edrow"><span style="flex:1;font-size:13px"><b>Werte</b> (HRV, Ruhe-HF, Schlaf, Sprung … einzeln bewertet)</span><label class="btw">×<input data-btvalw="1" type="number" step="0.5" min="0.5" value="${settings.balValW}" title="Gewicht der Werte im Vorschlag"></label></div></div>`+G.map((g,gi)=>`<div class="btgset"><div class="edrow"><input data-btgn="${gi}" value="${esc(g.name)}" placeholder="Gruppe, z. B. Schlaf"><label class="btw">×<input data-btgw="${gi}" type="number" step="0.5" min="0.5" value="${g.w||1}" title="Gewicht der Gruppe"></label><button class="edx" data-btgdel="${gi}" title="Gruppe entfernen">✕</button></div>
     ${g.tags.map((t,ti)=>`<div class="edrow bttagrow${t.old?" old":""}"><input data-bttn="${gi}|${ti}" value="${esc(t.name)}" placeholder="Tag"><select data-bttv="${gi}|${ti}"><option value="">–</option>${sc.map((l,i)=>`<option value="${i+1}" ${+t.val===i+1?"selected":""}>${i+1} ${esc(l)}</option>`).join("")}</select><label class="btold" title="alt = beim Bewerten ausblenden"><input type="checkbox" data-btto="${gi}|${ti}" ${t.old?"checked":""}>alt</label><button class="edx" data-bttdel="${gi}|${ti}" title="Tag entfernen">✕</button></div>`).join("")}
-    <button class="addbtn" data-bttadd="${gi}">+ Tag</button></div>`).join("")+`<button class="addbtn" data-btgadd="1">+ Gruppe</button>`;
+    <button class="addbtn" data-bttadd="${gi}">+ Tag</button></div>`).join("")+(G.length?"":`<p class="fhint" style="margin:6px 0">Tags gehören immer zu einer Gruppe (z. B. Schlaf, Körper, Alltag). Lege zuerst eine Gruppe an – darin erscheint „+ Tag“.</p>`)
+    +`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="addbtn" data-btgadd="1">+ Gruppe</button>${G.length?"":`<button class="addbtn" data-btsample="1">Beispiel-Tags anlegen</button>`}</div>`;
   const re=()=>{saveSettings();buildBalTagEditor();render();};const ix=v=>v.split("|").map(Number);
+  el.querySelector("[data-btvalw]").addEventListener("change",e=>{const v=parseFloat(String(e.target.value).replace(",","."));settings.balValW=v>0?v:2;re();});
   el.querySelectorAll("[data-btgn]").forEach(i=>i.addEventListener("change",e=>{G[+e.target.dataset.btgn].name=e.target.value.trim();re();}));
   el.querySelectorAll("[data-btgw]").forEach(i=>i.addEventListener("change",e=>{const v=parseFloat(String(e.target.value).replace(",","."));G[+e.target.dataset.btgw].w=v>0?v:1;re();}));
   el.querySelectorAll("[data-btgdel]").forEach(b=>b.addEventListener("click",e=>{const g=G[+e.currentTarget.dataset.btgdel];if(g.tags.length&&!confirm("Gruppe „"+g.name+"“ mit "+g.tags.length+" Tags entfernen? Bewertete Wochen behalten ihre Tags."))return;G.splice(+e.currentTarget.dataset.btgdel,1);re();}));
@@ -1064,6 +1110,10 @@ function buildBalTagEditor(){const el=$("#balTagEditor");if(!el)return;const sc=
   el.querySelectorAll("[data-btto]").forEach(i=>i.addEventListener("change",e=>{const [a,b]=ix(e.target.dataset.btto);G[a].tags[b].old=e.target.checked||undefined;re();}));
   el.querySelectorAll("[data-bttdel]").forEach(b=>b.addEventListener("click",e=>{const [a,c]=ix(e.currentTarget.dataset.bttdel);G[a].tags.splice(c,1);re();}));
   el.querySelectorAll("[data-bttadd]").forEach(b=>b.addEventListener("click",e=>{G[+e.currentTarget.dataset.bttadd].tags.push({name:"",val:null});saveSettings();buildBalTagEditor();const ins=el.querySelectorAll(`[data-bttn^="${e.currentTarget.dataset.bttadd}|"]`);if(ins.length)ins[ins.length-1].focus();}));
+  const smp=el.querySelector("[data-btsample]");if(smp)smp.addEventListener("click",()=>{const n=settings.balanceScale.length,lo=Math.max(1,n),mid=Math.min(n,Math.max(2,n-1));
+    G.push({id:btUid(),name:"Schlaf",w:2,tags:[{name:"gut geschlafen",val:1},{name:"unruhig",val:mid},{name:"zu kurz",val:lo}]},
+      {id:btUid(),name:"Körper",w:2,tags:[{name:"frisch",val:1},{name:"Muskelkater",val:mid},{name:"Schmerzen",val:lo}]},
+      {id:btUid(),name:"Alltag",w:1,tags:[{name:"entspannt",val:1},{name:"Stress hoch",val:mid},{name:"krank",val:lo}]});re();});
   el.querySelector("[data-btgadd]").addEventListener("click",()=>{G.push({id:btUid(),name:"",w:1,tags:[]});saveSettings();buildBalTagEditor();const ins=el.querySelectorAll("[data-btgn]");if(ins.length)ins[ins.length-1].focus();});}
 /* Excel: Blatt „Balance-Tags“ */
 function buildBalTagSheet(wb){const S=_mk();_put(S,0,0,"Balance-Tags — Vorschläge für das Load:Recovery-Urteil",stTitle());
@@ -1176,7 +1226,7 @@ function renderInner(){
   buildNav();
   const zb=$("#zoomBtn");if(zb){zb.textContent=zoomed?"⤡":"⤢";zb.title=zoomed?"Zurück zur normalen Ansicht":"Übersicht (herauszoomen)";}
   if(zoomed&&settings.mode==="makro")zoomed=false;
-  if(zoomed){["gesamtView","sportView","signaleView","balanceView","ausdauerView","makroView","emptyState"].forEach(id=>$("#"+id).classList.add("hidden"));$("#zoomView").classList.remove("hidden");renderZoom();return;}
+  if(zoomed){["gesamtView","sportView","signaleView","balanceView","ausdauerView","makroView","erhView","emptyState"].forEach(id=>$("#"+id).classList.add("hidden"));$("#zoomView").classList.remove("hidden");renderZoom();return;}
   $("#zoomView").classList.add("hidden");
   const m=settings.mode;const isSig=m==="signale",isBal=m==="balance",isGes=m==="gesamt",isAus=m==="ausdauer",isSport=SPORT_ORDER.includes(m)||m==="kraft";
   $("#ausdauerView").classList.toggle("hidden",!isAus);
@@ -1186,7 +1236,8 @@ function renderInner(){
   $("#signaleView").classList.toggle("hidden",!(isSig&&DATA));
   $("#balanceView").classList.toggle("hidden",!isBal);
   $("#emptyState").classList.toggle("hidden",!(isSig&&!DATA));
-  if(isMk)renderMakro();else if(isGes)renderGesamt();else if(isAus)renderAusdauer();else if(isSport)renderSport(m);else if(isSig&&DATA)renderSignale();else if(isBal)renderBalance();
+  const isE=isErh(m);$("#erhView").classList.toggle("hidden",!isE);
+  if(isE)renderErh(m);else if(isMk)renderMakro();else if(isGes)renderGesamt();else if(isAus)renderAusdauer();else if(isSport)renderSport(m);else if(isSig&&DATA)renderSignale();else if(isBal)renderBalance();
   const of=lastOpenedNote;if(of){requestAnimationFrame(()=>{const el=document.querySelector('[data-notein="'+of.replace(/"/g,'\\"')+'"]');if(el){el.focus();el.selectionStart=el.value.length;}});lastOpenedNote=null;}
   if(!isMk)try{macroDecorate();}catch(e){console.warn(e);}
   requestAnimationFrame(autosizeAll);
@@ -1354,10 +1405,10 @@ function buildSignalSheet(wb){
 }
 function buildBalanceSheet(wb){
   const S=_mk();_put(S,0,0,"Balance — Load : Recovery",stTitle());
-  ["KW","Zeitraum","Woche (Montag)","Urteil","Tags"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));
-  const cur=weekKey(new Date()),set=new Set(sportWeeks().filter(w=>w<=cur));Object.keys(settings.balanceRatings).forEach(w=>set.add(w));Object.keys(balTagCfg()&&settings.balWeekTags).forEach(w=>set.add(w));
-  let r=3;[...set].sort().forEach(w=>{const val=settings.balanceRatings[w]||"";_put(S,r,0,"KW"+isoWeekNo(w),stTxt("center"));_put(S,r,1,fmtRange(w),stTxt("left"));_put(S,r,2,w,stTxt("center"));_put(S,r,3,val,stBal(val));_put(S,r,4,btSel(w).join("; "),stTxt("left"));r++;});
-  _fin(wb,"Balance",S,[7,17,15,28,40]);buildBalTagSheet(wb);
+  ["KW","Zeitraum","Woche (Montag)","Urteil","Tags","Werte-Bewertung"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));
+  const cur=weekKey(new Date()),set=new Set(sportWeeks().filter(w=>w<=cur));balValCfg();Object.keys(settings.balValRatings).forEach(w=>set.add(w));Object.keys(settings.balanceRatings).forEach(w=>set.add(w));Object.keys(balTagCfg()&&settings.balWeekTags).forEach(w=>set.add(w));
+  let r=3;[...set].sort().forEach(w=>{const val=settings.balanceRatings[w]||"";_put(S,r,0,"KW"+isoWeekNo(w),stTxt("center"));_put(S,r,1,fmtRange(w),stTxt("left"));_put(S,r,2,w,stTxt("center"));_put(S,r,3,val,stBal(val));_put(S,r,4,btSel(w).join("; "),stTxt("left"));_put(S,r,5,Object.entries(settings.balValRatings[w]||{}).map(([k,v])=>k+":"+v).join("; "),stTxt("left"));r++;});
+  _fin(wb,"Balance",S,[7,17,15,28,40,36]);buildBalTagSheet(wb);buildErhSheet(wb);
 }
 function buildPhasenSheet(wb){const S=_mk();_put(S,0,0,"Phasen",stTitle());["Name","Farbe (Hex)","Vorschau"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));let r=3;settings.phases.forEach(p=>{_put(S,r,0,p,stTxt("left"));_put(S,r,1,"#"+hexRgb(phaseColor(p)),stTxt("center"));_put(S,r,2,p,stPhase(p));r++;});_fin(wb,"Phasen",S,[20,14,18]);}
 function buildSkalaSheet(wb){const S=_mk();_put(S,0,0,"Load-:-Recovery-Skala",stTitle());["Stufe","Bezeichnung","Vorschau"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));let r=3;settings.balanceScale.forEach((l,i)=>{_put(S,r,0,i+1,stTxt("center"));_put(S,r,1,l,stTxt("left"));_put(S,r,2,l,stBal(l));r++;});_fin(wb,"Skala",S,[7,30,20]);}
@@ -1508,8 +1559,9 @@ function importMappeWb(wb,silent){
   const ph=S("Phasen");if(ph){const hr=_findHeader(ph,"Name");if(hr>=0){const names=[],cols={};for(let i=hr+1;i<ph.length;i++){const nm=(ph[i][0]||"").toString().trim();if(!nm)continue;names.push(nm);let c=(ph[i][1]||"").toString().trim();if(c){if(c[0]!=="#")c="#"+c;cols[nm]=c;}}if(names.length){settings.phases=names;settings.phaseColors=cols;seedPhaseColors();}}}
   const sk=S("Skala");if(sk){const hr=_findHeader(sk,"Bezeichnung");if(hr>=0){const arr=[];for(let i=hr+1;i<sk.length;i++){const l=(sk[i][1]||"").toString().trim();if(l)arr.push(l);}if(arr.length)settings.balanceScale=arr;}}
   const bal=S("Balance");if(bal){const hr=_findHeader(bal,"Woche (Montag)");if(hr>=0){const H=bal[hr],ci=_colIdx(H,"Woche (Montag)"),ui=_colIdx(H,"Urteil");const ti=_colIdx(H,"Tags");if(ci>=0&&ui>=0)for(let i=hr+1;i<bal.length;i++){const wk=normWk(bal[i][ci]);if(!wk)continue;const v=(bal[i][ui]||"").toString().trim();if(v)settings.balanceRatings[wk]=v;else delete settings.balanceRatings[wk];
+    const vi=_colIdx(H,"Werte-Bewertung");if(vi>=0){balValCfg();const o={};String(bal[i][vi]||"").split(";").forEach(x=>{const m=x.trim().match(/^([a-z]+)\s*:\s*(\d+)$/i);if(m)o[m[1]]=+m[2];});if(Object.keys(o).length)settings.balValRatings[wk]=o;else delete settings.balValRatings[wk];}
     if(ti>=0){balTagCfg();const tg=String(bal[i][ti]||"").split(/[;,]/).map(x=>x.trim().replace(/^#/,"")).filter(Boolean);if(tg.length)settings.balWeekTags[wk]=tg;else delete settings.balWeekTags[wk];}}}}
-  const btg=S("Balance-Tags");if(btg)parseBalTagRows(btg);
+  const btg=S("Balance-Tags");if(btg)parseBalTagRows(btg);const erh=S("Erholung");if(erh)parseErhRows(erh);
   const se=S("Einstellungen");if(se){const hr=_findHeader(se,"Einstellung");const st=hr>=0?hr+1:0;for(let i=st;i<se.length;i++)applyXlsxSetting(se[i][0],se[i][1]);}
   const kx=S("Kraft-Übungen");if(kx){const hr=_findHeader(kx,"ID");if(hr>=0){const H=kx[hr],ii=_colIdx(H,"ID"),vi=_colIdx(H,"Volumen-Basis"),ni=_colIdx(H,"Intensität-Basis"),ai=_colIdx(H,"Aktiv");for(let i=hr+1;i<kx.length;i++){const id=(kx[i][ii]||"").toString().trim();if(!id||!settings.strength.exercises[id])continue;const ec=settings.strength.exercises[id];const vb=(kx[i][vi]||"").toString().toLowerCase();if(vb)ec.volBasis=/ton/.test(vb)?"tonnage":"sets";const ib=(kx[i][ni]||"").toString().toLowerCase();if(ib)ec.intBasis=/rir/.test(ib)?"rir":"kg";const ak=(kx[i][ai]||"").toString().toLowerCase();if(ak)ec.include=!/nein|no|false|^0$/.test(ak);}}}
   [["Klettern","klettern"],["Velo","velo"],["Kickbox","kickbox"],["Ausdauer-Plan","ausdauer"]].forEach(([sn,key])=>{const rows=S(sn);if(rows)_parseBereich(rows,key);});
@@ -1579,21 +1631,109 @@ function buildWeekSelects(){
   p.innerHTML=opt(settings.plan.past);f.innerHTML=opt(settings.plan.horizon);
 }
 function navOrder(){const sports=SPORT_ORDER.slice().sort((a,b)=>(settings.gesamtHidden[a]?1:0)-(settings.gesamtHidden[b]?1:0));return [{m:"gesamt",l:"Gesamt"},{m:"makro",l:"Makro"},...sports.map(s=>({m:s,l:SPORTS[s].label})),{m:"kraft",l:"Kraft"},{m:"ausdauer",l:"Ausdauer"},{m:"signale",l:"Load & Recovery"}];}
-function buildNav(){const el=$("#navMode");if(!el)return;el.innerHTML=navOrder().map(o=>`<button data-m="${o.m}" aria-pressed="${settings.mode===o.m?"true":"false"}">${o.l}</button>`).join("");}
-function currentViewSel(){return zoomed?"#zoomView":settings.mode==="gesamt"?"#gesamtView":settings.mode==="signale"?"#signaleView":settings.mode==="balance"?"#balanceView":settings.mode==="ausdauer"?"#ausdauerView":settings.mode==="makro"?"#makroView":"#sportView";}
+/* ===== Navigation in zwei Ebenen =====
+   Planung (Makro) · Ist-Soll Gesamt · Erholung (Unterreiter) · Training (Unterreiter je Sportart) */
+const ERH_AREAS=[
+  {m:"erh_herz",l:"Herz & Nerven",title:"Herz & Nervensystem",sub:"Nightly Recharge: HRV, Ruhe-HF und ANS-Charge je Woche",ids:["hrv","ruhehf","ans"]},
+  {m:"erh_schlaf",l:"Schlaf",title:"Schlaf",sub:"Schlaf-Score und Schlafdauer je Woche",ids:["schlaf","schlafd"]},
+  {m:"erh_sprung",l:"Sprung",title:"Sprung",sub:"Sprunghöhe (CMJ) und Seitenvergleich je Woche – neuromuskuläre Frische",ids:["cmj","jump"]},
+  {m:"erh_griff",l:"Griff",title:"Griff",sub:"Griffkraft-Symmetrie (LSI) je Woche",ids:["griff"]},
+  {m:"erh_ef",l:"Velo-Effizienz",title:"Velo-Effizienz",sub:"Efficiency Factor (NP ÷ Ø HF) je Woche – steigt mit aerober Form, fällt bei Ermüdung",ids:["ef"]}];
+const isErh=m=>m==="erh_lr"||ERH_AREAS.some(a=>a.m===m);
+function navGroups(){const sports=SPORT_ORDER.slice().sort((a,b)=>(settings.gesamtHidden[a]?1:0)-(settings.gesamtHidden[b]?1:0));
+  return [{k:"planung",l:"Planung",subs:[{m:"makro",l:"Makro"}]},
+    {k:"gesamt",l:"Ist-Soll Gesamt",subs:[{m:"gesamt",l:"Gesamt"}]},
+    {k:"erholung",l:"Erholung",subs:[{m:"signale",l:"Übersicht"},{m:"erh_lr",l:"Load : Recovery"},...ERH_AREAS.map(a=>({m:a.m,l:a.l}))]},
+    {k:"training",l:"Training",subs:[...sports.map(s=>({m:s,l:SPORTS[s].label})),{m:"kraft",l:"Kraft"},{m:"ausdauer",l:"Ausdauer"}]}];}
+function groupOfMode(m){return navGroups().find(g=>g.subs.some(s=>s.m===m))||navGroups()[1];}
+function navLast(){settings.navLast=settings.navLast&&typeof settings.navLast==="object"?settings.navLast:{};return settings.navLast;}
+function buildNav(){const el=$("#navMode");if(!el)return;const G=navGroups(),cg=groupOfMode(settings.mode);navLast()[cg.k]=settings.mode;
+  el.innerHTML=G.map(g=>{const target=g.subs.some(s=>s.m===navLast()[g.k])?navLast()[g.k]:g.subs[0].m;return `<button data-m="${g.k===cg.k?settings.mode:target}" data-g="${g.k}" aria-pressed="${g.k===cg.k}">${g.l}</button>`;}).join("");
+  let sub=$("#navSub");if(!sub){const w=document.querySelector(".navwrap");w.insertAdjacentHTML("afterend",`<div class="subnavwrap"><div class="wrap"><div class="subnav" id="navSub"></div></div></div>`);sub=$("#navSub");}
+  const wrap=sub.closest(".subnavwrap");if(cg.subs.length<2){wrap.hidden=true;sub.innerHTML="";return;}wrap.hidden=false;
+  sub.innerHTML=cg.subs.map(s=>`<button data-m="${s.m}" aria-pressed="${settings.mode===s.m}">${esc(s.l)}</button>`).join("");
+  const on=sub.querySelector('[aria-pressed="true"]');if(on)requestAnimationFrame(()=>{const r=on.getBoundingClientRect(),w=wrap.getBoundingClientRect();if(r.left<w.left||r.right>w.right)wrap.scrollLeft+=r.left-w.left-24;});}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#navSub button");if(b){setMode(b.dataset.m);}});
+
+/* ===== Erholung: ein Unterreiter je Bereich, aufgebaut wie die Training-Aspekte ===== */
+function sigCard(m,fk){const r=computeRow(m,fk);const pill=(lab,v)=>`<span class="pill"><span class="pl">${lab}</span><span class="${deltaClass(m,v)}">${arrowGlyph(m,v)}${fmtDelta(v)}</span></span>`;
+  return `<div class="sig" data-empty="${r.hasNow?0:1}"><div class="sn">${m.label}</div><div class="ss">${m.source}</div><div class="snow"><span class="v">${r.hasNow?fmtNum(r.now):"–"}</span><span class="u">${m.unit||""}</span></div><div class="pills">${pill("Vorw",r.deltas.prev)}${WINDOWS.map(w=>pill("Ø"+w,r.deltas[w])).join("")}</div>${sparkline(series(m.id),fk)}</div>`;}
+function erhWeekVal(m,wk){const s=series(m.id);const cur=s.find(x=>x.wk===wk);const prior=s.filter(x=>x.wk<wk&&x.value!=null).slice(-settings.avgWindow);
+  const avg=prior.length?prior.reduce((a,x)=>a+x.value,0)/prior.length:null;return {v:cur?cur.value:null,avg,d:cur&&avg!=null?cur.value-avg:null};}
+function erhWeeks(){const cur=weekKey(new Date());return sportWeeks().filter(w=>w<=cur);}
+function erhHead(title,sub,extra){return `<div class="viewhead"><div><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>
+  <div class="ctrls">${extra||""}<div class="ctrl"><span class="cl">Schnitt über (Wochen)</span><select class="numsel" id="selAvg">${[3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${settings.avgWindow===n?"selected":""}>Ø ${n}</option>`).join("")}</select></div></div></div>`;}
+function erhWeekLoop(fn,after){const cur=weekKey(new Date());let h="",lastG=null;erhWeeks().forEach(wk=>{const rel=wk===cur?"current":"past";const g=rel==="current"?"Diese Woche":"Vergangene Wochen · bewerten";
+    if(g!==lastG){h+=`<div class="grouplab">${g}</div>`;lastG=g;}h+=fn(wk,rel);if(rel==="current"&&after)h+=after;});return h;}
+function renderErh(mode){const fk=focusKey();let h="";
+  if(mode==="erh_lr"){
+    h+=erhHead("Load : Recovery","Dein Wochenurteil – Werte einzeln bewerten und Tags wählen, daraus kommt der Vorschlag (blau). Wahl per Antippen.");
+    h+=`<div class="hint">Je Wert siehst du den Wochenwert und die Abweichung zum Ø der ${settings.avgWindow} Wochen davor als Referenz; blau ist der Vorschlag aus dieser Abweichung. Deine Wert-Bewertungen fliessen als Gruppe „Werte“ in den Gesamtvorschlag ein – zusammen mit den Tag-Gruppen (Gewichte unter ⚙ ▸ Load:Recovery – Tags).</div>`;
+    const chart=`<div class="grouplab">Verlauf</div>${balanceChart(sportWeeks().filter(w=>w<=weekKey(new Date())).slice(-14))}`;
+    h+=erhWeekLoop((wk,rel)=>{const v=settings.balanceRatings[wk]||"";const done=!!dimCfg("balance","all").done[wk];const tg=btSel(wk);
+      return `<div class="wkcard ${rel}${done?" is-done":""}" data-wk="${wk}"><div class="wkhd"><span class="wn">Woche ${isoWeekNo(wk)}</span><span class="wr">${fmtRange(wk)}</span>${rel==="current"?'<span class="tag current">läuft</span>':'<span class="tag past">vergangen</span>'}${doneChk("balance","all",wk)}</div>
+        ${rel==="current"?balEditorHtml(wk):`<div class="dimrow gesrow"><span class="dimlab">Urteil</span><select class="phase narrow" data-bal="${wk}" style="${v?`background:${balColor(v)};color:#fff;border-color:${balColor(v)}`:'background:transparent;color:var(--muted);border-style:solid'}">${balOptions(v)}</select><button type="button" class="bttagbtn${tg.length?" has":""}" data-btopen="${wk}" title="Mit Tags bewerten">${tg.length?"#"+tg.length:"#"}</button></div>${tg.length?`<p class="fhint" style="margin:2px 0 0">${tg.map(t=>"#"+esc(t)).join(" ")}</p>`:""}`}
+        ${cmtInput("balance","all",wk)}</div>`;},chart);
+  }else{
+    const A=ERH_AREAS.find(a=>a.m===mode);const ms=A.ids.map(id=>METRICS.find(m=>m.id===id)).filter(Boolean);const key=A.m;
+    h+=erhHead(A.title,A.sub);
+    if(!DATA)h+=`<div class="hint">Noch keine Trainingsdatei geladen — die Werte kommen aus der verbundenen Trainingsdatei bzw. der Planungsmappe (Tracking). <b style="color:var(--recovery);cursor:pointer" id="inlineLoad">Daten laden</b>.</div>`;
+    const cards=`<div class="grouplab">Verlauf &amp; Abweichung (Fokuswoche ${isoWeekNo(fk)})</div><div class="cardgrid">${ms.map(m=>sigCard(m,fk)).join("")}</div>`;
+    h+=erhWeekLoop((wk,rel)=>{const done=!!dimCfg(key,"all").done[wk];
+      const rows=ms.map(m=>{const x=erhWeekVal(m,wk);const cls=x.d==null?"d-none":deltaClass(m,Math.round(x.d*10)/10);
+        return `<div class="dimrow erhrow"><span class="dimlab">${esc(m.label)}</span><span class="erhv mono">${x.v!=null?fmtNum(x.v)+(m.unit||""):"–"}</span><span class="erhd mono ${cls}" title="Abweichung zum Ø der ${settings.avgWindow} Wochen davor">${x.d!=null?fmtDelta(x.d)+" zu Ø"+settings.avgWindow:""}</span></div>`;}).join("");
+      return `<div class="wkcard ${rel}${done?" is-done":""}" data-wk="${wk}"><div class="wkhd"><span class="wn">Woche ${isoWeekNo(wk)}</span><span class="wr">${fmtRange(wk)}</span>${rel==="current"?'<span class="tag current">läuft</span>':'<span class="tag past">vergangen</span>'}${doneChk(key,"all",wk)}</div>${rows}${cmtInput(key,"all",wk)}</div>`;},cards);
+  }
+  h+=`<footer class="legend"><b>Erholung je Bereich.</b> Wochenwert und Abweichung zum Schnitt der Wochen davor (Pfeilfarbe: besser / schlechter). Notiz und Häkchen „bewertet“ wie bei den Training-Aspekten.</footer>`;
+  $("#erhView").innerHTML=h;}
+/* Excel: Notizen & Häkchen der Erholungs-Bereiche */
+function buildErhSheet(wb){const S=_mk();_put(S,0,0,"Erholung — Notizen je Bereich und Woche",stTitle());["Woche (Montag)","KW","Bereich-Key","Bereich","Bewertet","Notiz"].forEach((h,c)=>_put(S,2,c,h,stHead("2E6F72")));let r=3;
+  ERH_AREAS.forEach(a=>{const d=dimCfg(a.m,"all");const wks=new Set([...Object.keys(d.comment||{}),...Object.keys(d.done||{})]);[...wks].sort().forEach(w=>{if(!(d.comment[w]||d.done[w]))return;
+    [w,"KW"+isoWeekNo(w),a.m,a.title,d.done[w]?"ja":"",d.comment[w]||""].forEach((v,c)=>_put(S,r,c,v,stTxt(c===5?"left":"center")));r++;});});
+  _fin(wb,"Erholung",S,[15,7,13,20,10,50]);}
+function parseErhRows(rows){const hr=_findHeader(rows,"Bereich-Key");if(hr<0)return;const H=rows[hr];const ci=n=>_colIdx(H,n);
+  for(let i=hr+1;i<rows.length;i++){const r=rows[i];const k=String(r[ci("Bereich-Key")]||"").trim();const wk=normWk(r[ci("Woche (Montag)")]);if(!k||!wk||!ERH_AREAS.some(a=>a.m===k))continue;const d=dimCfg(k,"all");
+    const n=String(r[ci("Notiz")]||"");if(n)d.comment[wk]=n;else delete d.comment[wk];if(/^(ja|x|1|true)$/i.test(String(r[ci("Bewertet")]||"").trim()))d.done[wk]=true;else delete d.done[wk];}}
+
+function currentViewSel(){return zoomed?"#zoomView":isErh(settings.mode)?"#erhView":settings.mode==="gesamt"?"#gesamtView":settings.mode==="signale"?"#signaleView":settings.mode==="balance"?"#balanceView":settings.mode==="ausdauer"?"#ausdauerView":settings.mode==="makro"?"#makroView":"#sportView";}
 function captureAnchor(){const els=document.querySelectorAll(currentViewSel()+" [data-wk]");let best=null;const ay=120;els.forEach(el=>{const t=el.getBoundingClientRect().top;if(best===null||Math.abs(t-ay)<Math.abs(best.top-ay))best={wk:el.getAttribute("data-wk"),top:t};});return best;}
-/* Kopfbereich (Titel, Anzeigen, Hinweise) direkt über „Diese Woche“ stellen – vergangene Wochen liegen darüber */
-function arrangeWeekViews(){["#gesamtView","#sportView","#ausdauerView"].forEach(sel=>{const v=document.querySelector(sel);if(!v||v.classList.contains("hidden")||v.querySelector(":scope > .vtop"))return;
-    const labs=[...v.querySelectorAll(":scope > .grouplab")];const past=labs.find(l=>/^Vergangene Wochen/.test(l.textContent.trim()));const cur=labs.find(l=>l.textContent.trim()==="Diese Woche");
-    if(!past||!cur||!(past.compareDocumentPosition(cur)&Node.DOCUMENT_POSITION_FOLLOWING))return;
-    const box=document.createElement("div");box.className="vtop";while(v.firstChild&&v.firstChild!==past)box.appendChild(v.firstChild);v.insertBefore(box,cur);});}
-{const _r=render;render=function(){const out=_r.apply(this,arguments);try{arrangeWeekViews();}catch(e){console.warn(e);}return out;};}
-/* Reiter öffnen → Kopfbereich + aktuelle Woche oben; ältere Wochen liegen darüber (nach oben scrollen) */
+/* Kopfbereich der Ansicht (Titel, Anzeigen, Hinweise) sitzt eine Ebene höher: in der festen Kopfzeile unter den Reitern,
+   ein-/ausklappbar (Standard: aufgeklappt). Darunter die Wochen in zeitlicher Folge. */
+const HEADOPEN_KEY="signalpult.headOpen";
+const headOpen=()=>{try{return localStorage.getItem(HEADOPEN_KEY)!=="0";}catch(e){return true;}};
+function headSlot(){let s=document.getElementById("viewHeadSlot");if(!s){s=document.createElement("div");s.id="viewHeadSlot";document.querySelector("header.top").appendChild(s);}return s;}
+function arrangeWeekViews(){const slot=headSlot();slot.innerHTML="";slot.hidden=true;const sel=currentViewSel();
+  if(zoomed||!["#gesamtView","#sportView","#ausdauerView","#erhView"].includes(sel))return false;const v=document.querySelector(sel);if(!v)return false;
+  const labs=[...v.querySelectorAll(":scope > .grouplab")];const first=labs[0],cur=labs.find(l=>l.textContent.trim()==="Diese Woche");if(!first||!cur)return false;
+  cur.classList.add("curanchor");const box=document.createElement("div");box.className="wrap vhbody";while(v.firstChild&&v.firstChild!==first)box.appendChild(v.firstChild);
+  const h2=box.querySelector(".viewhead h2");const title=h2?h2.textContent.trim():"Ansicht";const open=headOpen();
+  slot.className=open?"open":"";slot.hidden=false;
+  slot.innerHTML=`<div class="wrap vhbar"><button type="button" class="vhtog" data-vhtog="1" aria-expanded="${open}"><span><b>${esc(title)}</b> · Anzeige &amp; Hinweise</span><i>${open?"einklappen ▴":"ausklappen ▾"}</i></button></div>`;
+  slot.appendChild(box);return true;}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-vhtog]");if(!t)return;const ty=snapTargetY();const wasAt=ty!=null&&Math.abs(window.scrollY-ty)<6;const open=!headOpen();try{localStorage.setItem(HEADOPEN_KEY,open?"1":"0");}catch(_){}
+  const slot=headSlot();slot.classList.toggle("open",open);t.setAttribute("aria-expanded",open);t.querySelector("i").textContent=open?"einklappen ▴":"ausklappen ▾";SNAP.cool=Date.now()+400;requestAnimationFrame(()=>{if(wasAt)scrollToCurrentWeek(false);SNAP.lastY=window.scrollY;});});
+{const _r=render;render=function(){const out=_r.apply(this,arguments);try{const ok=arrangeWeekViews();document.documentElement.classList.toggle("snapwk",ok);}catch(e){console.warn(e);}return out;};}
+const hdH=()=>{const hd=document.querySelector("header.top");return hd?hd.getBoundingClientRect().height:0;};
+const GAP=8;
+function curAnchor(){return document.querySelector(currentViewSel()+" > .grouplab.curanchor");}
+/* Einrasten bei „Diese Woche“ (etwas härter als CSS-Snap):
+   1) Schwung, der über den Punkt hinausläuft, stoppt dort (neuer Wisch geht weiter).
+   2) Endet das Scrollen bis ~35 % Bildschirmhöhe davon entfernt, gleitet die Ansicht hin. */
+const SNAP={touch:false,lastY:null,t:null,cool:0};
+function snapTargetY(){if(!document.documentElement.classList.contains("snapwk"))return null;const a=curAnchor();if(!a)return null;return Math.max(0,Math.round(a.getBoundingClientRect().top+window.scrollY-hdH()-GAP));}
+function snapSchedule(){clearTimeout(SNAP.t);SNAP.t=setTimeout(()=>{if(SNAP.touch)return;const y=snapTargetY();if(y==null)return;const d=y-window.scrollY;
+  if(Math.abs(d)>2&&Math.abs(d)<window.innerHeight*0.35)window.scrollTo({top:y,behavior:"smooth"});},150);}
+window.addEventListener("touchstart",()=>{SNAP.touch=true;clearTimeout(SNAP.t);},{passive:true});
+window.addEventListener("touchend",()=>{SNAP.touch=false;SNAP.lastY=window.scrollY;snapSchedule();},{passive:true});
+window.addEventListener("touchcancel",()=>{SNAP.touch=false;snapSchedule();},{passive:true});
+window.addEventListener("scroll",()=>{const y=window.scrollY,t=snapTargetY();if(t==null){SNAP.lastY=y;return;}
+  if(!SNAP.touch&&SNAP.lastY!=null&&Date.now()>SNAP.cool&&Math.abs(SNAP.lastY-t)>2&&Math.abs(y-t)>2&&(SNAP.lastY-t)*(y-t)<0){SNAP.cool=Date.now()+350;SNAP.lastY=t;window.scrollTo({top:t,behavior:"auto"});return;}
+  SNAP.lastY=y;snapSchedule();},{passive:true});
+/* Reiter öffnen → „Diese Woche“ direkt unter der Kopfzeile; ältere Wochen liegen darüber (nach oben scrollen) */
 function scrollToCurrentWeek(smooth){const cur=weekKey(new Date());const v=currentViewSel();
-  const el=document.querySelector(v+' > .vtop')||document.querySelector(v+' .wkcard.current')||document.querySelector(v+' .wkcard[data-wk="'+cur+'"]')||document.querySelector(v+' [data-wk="'+cur+'"]');
-  if(!el){window.scrollTo(0,0);return;}const hd=document.querySelector("header.top");const off=(hd?hd.getBoundingClientRect().height:0)+10;
-  window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-off),behavior:smooth?"smooth":"auto"});}
-function setMode(m){if(m===settings.mode){scrollToCurrentWeek(true);return;}settings.mode=m;saveSettings();render();requestAnimationFrame(()=>requestAnimationFrame(()=>scrollToCurrentWeek(false)));}
+  const el=curAnchor()||document.querySelector(v+' .wkcard.current')||document.querySelector(v+' [data-wk="'+cur+'"]');
+  if(!el){window.scrollTo(0,0);return;}window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-hdH()-GAP),behavior:smooth?"smooth":"auto"});}
+function setMode(m){if(m===settings.mode){scrollToCurrentWeek(true);return;}settings.mode=m;saveSettings();render();SNAP.cool=Date.now()+500;requestAnimationFrame(()=>requestAnimationFrame(()=>{scrollToCurrentWeek(false);SNAP.lastY=window.scrollY;}));}
 
 /* editors */
 function buildListEditor(containerId,arr,withIndex,addLabel){
@@ -1655,7 +1795,7 @@ function wire(){
   });
   syncSeg("segWeek","week","data-w");syncSeg("segColor","color","data-c");syncSeg("segTheme","theme","data-t");
   buildPhaseEditor();
-  buildListEditor("scaleEditor",settings.balanceScale,true,"Stufe");
+  buildListEditor("scaleEditor",settings.balanceScale,true,"Stufe");buildBalTagEditor();
   buildWeekSelects();buildAggList();buildStrengthEditor();applyTheme();updateFolderUI();fsBoot();
 }
 /* =====================================================================
@@ -1916,7 +2056,7 @@ var LINK = (function(){
 })();
 
 /* ---- Planung ↔ Planungsmappe ---- */
-const PLAN_SHEETS=["Übersicht","Gesamt","Ziele","Klettern","Velo","Kickbox","Kraft","Makroplan","Makro-Phasen","Ausdauer-Plan","Ausdauer","Velo-Leistung","Load-Recovery","Balance","Balance-Tags","Phasen","Skala","Kraft-Übungen","Einstellungen"];
+const PLAN_SHEETS=["Übersicht","Gesamt","Ziele","Klettern","Velo","Kickbox","Kraft","Makroplan","Makro-Phasen","Ausdauer-Plan","Ausdauer","Velo-Leistung","Load-Recovery","Balance","Balance-Tags","Erholung","Phasen","Skala","Kraft-Übungen","Einstellungen"];
 const PLAN_LINK={
   key:"planung", ownFirst:true, saveDelay:4000,
   slots:[{id:"mappe",label:"Planungsmappe",write:true,suggest:"planungsmappe.xlsx",help:"Gemeinsame Datei aller drei Apps. Die Planung schreibt Plan, Phasen, Texte und Auswertung hinein und liest Tracking-Daten und Ziel-Notizen daraus."},
