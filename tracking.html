@@ -224,6 +224,7 @@ button.x{border:0;background:none;color:var(--faint);font-size:18px;cursor:point
 .tglab{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:2px 0 5px}
 .tgset{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
 .tagpill{display:inline-flex;align-items:center;gap:2px}
+.tagpill.old .ftag{opacity:.55;border-style:dashed}
 .scale.s4{grid-template-columns:repeat(4,1fr)}
 .scale button{position:relative}
 .scale button.sug{background:var(--sug-soft);border-color:var(--sug);box-shadow:0 0 0 1px var(--sug) inset}
@@ -412,11 +413,19 @@ const sessionsForSport_=sp=>S.sessions.filter(x=>x.sport===sp);
 const sessReflectionSet_=sp=>S.settings.reflection[sp]||[];
 const tagGroups_=sp=>(S.settings.tagGroups&&S.settings.tagGroups[sp])||[];
 const sessFocusReg_=sp=>tagGroups_(sp).flatMap(g=>g.tags.map(t=>t.name));
-function tagDef_(sp,name){const n=String(name).toLowerCase();for(const g of tagGroups_(sp))for(const t of g.tags)if(t.name.toLowerCase()===n)return Object.assign({group:g.name},t);return null;}
+function tagDef_(sp,name){const n=String(name).toLowerCase();for(const g of tagGroups_(sp))for(const t of g.tags)if(t.name.toLowerCase()===n)return Object.assign({group:g.name,gid:g.id},t);return null;}
+const gW_=(g,k)=>{const w=+(k==="i"?g.wi:g.wv);return w>0?w:1;};
+/* Gruppen-Durchschnitt × Gruppen-Gewicht, ergibt einen gewichteten Mittelwert (z. B. Ort ×3, Disziplin ×2, Spielform ×2) */
+function tagSuggestCore(groups,sel,keys,lo,hi){const L=sel.map(x=>String(x).toLowerCase());const out={src:[],parts:{}};
+  keys.forEach(k=>{let sw=0,sv=0;const parts=[];groups.forEach(g=>{const vals=g.tags.filter(t=>L.includes(t.name.toLowerCase())).map(t=>+t[k]).filter(x=>x>=lo&&x<=hi);if(!vals.length)return;
+      const a=vals.reduce((x,y)=>x+y,0)/vals.length,w=gW_(g,k);sw+=w;sv+=a*w;parts.push({g:g.name,avg:a,w});});
+    out[k]=sw?Math.max(lo,Math.min(hi,Math.floor(sv/sw+0.5))):null;out.parts[k]={parts,raw:sw?sv/sw:null};});
+  groups.forEach(g=>g.tags.forEach(t=>{if(L.includes(t.name.toLowerCase())&&keys.some(k=>t[k]))out.src.push(Object.assign({group:g.name},t));}));return out;}
 /* Vorschlag = gerundeter Mittelwert der gewählten Tags, die einen Wert haben */
-function sessSuggest_(sp,tags){const ts=(tags||[]).map(t=>tagDef_(sp,t)).filter(Boolean);
-  const r=k=>{const v=ts.map(t=>+t[k]).filter(x=>x>=1&&x<=4);return v.length?Math.max(1,Math.min(4,Math.floor(v.reduce((a,b)=>a+b,0)/v.length+0.5))):null;};
-  return {i:r("i"),v:r("v"),src:ts.filter(t=>t.i||t.v)};}
+function sessSuggest_(sp,tags){return tagSuggestCore(tagGroups_(sp),tags||[],["i","v"],1,4);}
+const fmt1_=x=>(Math.round(x*10)/10).toString().replace(".",",");
+function suggestWhy_(sg,k,lab){const P=sg.parts[k];if(!P||!P.parts.length)return "";const allOne=P.parts.every(p=>p.w===1);
+  return lab+" "+P.parts.map(p=>esc(p.g)+" Ø"+fmt1_(p.avg)+(allOne?"":" ×"+fmt1_(p.w))).join(allOne?", ":" + ")+" → "+fmt1_(P.raw)+" → <b>"+sg[k]+"</b>";}
 function sessAllFocusTags_(sp){const s=new Set(sessFocusReg_(sp));sessionsForSport_(sp).forEach(x=>(x.focusTags||[]).forEach(t=>s.add(t)));return [...s].sort((a,b)=>a.localeCompare(b,"de"));}
 const sessTagLabel_=sp=>sp==="other"?"Sportart":"Fokus";
 const sportLabel=k=>(SESS_SPORTS.find(x=>x[0]===k)||[0,k])[1];
@@ -489,18 +498,18 @@ function buildWorkbook(){
   XLSX.utils.book_append_sheet(wb,makeSheet(["Datum","Zeit","Bein","Drill","Zusatzlast (kg)","Wdh","Höhe best (cm)","Höhe Ø (cm)","RSI best","RSI Ø","Ø Leistung (W)","Peak Power (W)","TTPV best (ms)","TTPV Ø (ms)","Kniebeugentiefe (mm)","Quelle","ID"],
     S.jumps.slice().sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1).map(j=>[j.date,j.time||"",j.leg==="left"?"links":j.leg==="right"?"rechts":"beidbeinig",j.drill||"",B(j.weight_kg),B(j.reps),B(j.best),B(j.mean),B(j.rsi),B(j.rsi_mean),B(j.mean_power_w),B(j.peak_power_w),B(j.ttpv_ms),B(j.ttpv_mean_ms),B(j.squat_mm),j.source||"",j.id]),
     [12,7,11,10,13,6,13,11,9,8,13,13,13,11,17,24,16]),"Sprung");
-  XLSX.utils.book_append_sheet(wb,makeSheet(["Datum","Zeit","Art","Quelle","Programm","Hand / Ausführung","Sätze","Wdh","Sek/Wdh","Pause Wdh (s)","Satzpause (s)","Ø Last (kg)","Peak (kg)","TUT (s)","Volumen (kg·s)","Intensität (% MVC)","Im Zielband (%)","Notiz","Sensor-ID","ID"],
-    (S.gripTrain||[]).slice().sort((a,b)=>(a.date+(a.time||""))<(b.date+(b.time||""))?-1:1).map(g=>{const c=gtCalc(g);return [g.date,g.time||"",gtKind(g)==="test"?"Test":"Training",g.source==="sensor"?"Sensor":"manuell",g.program||"",gtSideLabel(g),B(g.sets),B(g.reps),B(g.sec),B(g.restRep),B(g.restSet),B(g.load),B(g.peak),B(c.tut),B(c.vol),B(g.mvc),B(g.band),g.note||"",g.sensorId||"",g.id];}),
-    [12,7,9,9,16,16,7,6,8,12,12,11,9,8,14,16,14,24,14,14],["TUT (s)","Volumen (kg·s)"]),"Griff-Training");
+  XLSX.utils.book_append_sheet(wb,makeSheet(["Datum","Zeit","Art","Quelle","Programm","Hand / Ausführung","Sätze","Wdh","Sek/Wdh","Pause Wdh (s)","Satzpause (s)","Ø Last (kg)","Peak (kg)","TUT (s)","Volumen (kg·s)","Intensität (% MVC)","Im Zielband (%)","Notiz","Sensor-ID","ID","Preset"],
+    (S.gripTrain||[]).slice().sort((a,b)=>(a.date+(a.time||""))<(b.date+(b.time||""))?-1:1).map(g=>{const c=gtCalc(g);return [g.date,g.time||"",gtKind(g)==="test"?"Test":"Training",g.source==="sensor"?"Sensor":"manuell",g.program||"",gtSideLabel(g),B(g.sets),B(g.reps),B(g.sec),B(g.restRep),B(g.restSet),B(g.load),B(g.peak),B(c.tut),B(c.vol),B(g.mvc),B(g.band),g.note||"",g.sensorId||"",g.id,g.preset||((gtPresetOf(g)||{}).name)||""];}),
+    [12,7,9,9,16,16,7,6,8,12,12,11,9,8,14,16,14,24,14,14,18],["TUT (s)","Volumen (kg·s)"]),"Griff-Training");
   XLSX.utils.book_append_sheet(wb,makeSheet(["Preset","Art","Programm","Hand / Ausführung","Sätze","Wdh","Sek/Wdh","Pause Wdh (s)","Satzpause (s)","Ø Last (kg)","Notiz","ID"],
     (S.settings.gripPresets||[]).map(p=>[p.name,p.kind==="test"?"Test":"Training",p.program||"",gtSideLabel(p),B(p.sets),B(p.reps),B(p.sec),B(p.restRep),B(p.restSet),B(p.load),p.note||"",p.id]),[20,9,16,16,7,6,8,12,12,11,24,12]),"Griff-Presets");
   XLSX.utils.book_append_sheet(wb,makeSheet(["Datum","Gewicht (kg)","Nüchtern","nach WC","Kleidung","Notiz","ID"],
     S.weight.slice().sort(asc).map(w=>{const c=w.cond||{};return [w.date,B(w.kg),yn(c.fasted),yn(c.toilet),c.clothed===true?"mit":c.clothed===false?"ohne":"",w.note||"",w.id];}),[12,12,10,9,10,30,16]),"Gewicht");
   const setRows=[["Standard-Körpergewicht (kg)","",B(S.settings.defaultBodyweight),""]];
   setRows.push(["Skala Intensität/Volumen","",4,""]);
-  SESS_SPORTS.forEach(([k,l])=>{sessReflectionSet_(k).forEach(q=>setRows.push(["Reflexionsfrage",l,q.q,q.id]));tagGroups_(k).forEach(g=>{if(!g.tags.length)setRows.push(["Tag-Gruppe",l,g.name,g.id]);g.tags.forEach(t=>setRows.push(["Tag",l,t.name,g.id,g.name,t.i||"",t.v||""]));});});
+  SESS_SPORTS.forEach(([k,l])=>{sessReflectionSet_(k).forEach(q=>setRows.push(["Reflexionsfrage",l,q.q,q.id]));tagGroups_(k).forEach(g=>{setRows.push(["Tag-Gruppe",l,g.name,g.id,"","","",g.wi||1,g.wv||1,""]);g.tags.forEach(t=>setRows.push(["Tag",l,t.name,g.id,g.name,t.i||"",t.v||"","","",t.old?"alt":"aktiv"]));});});
   WEEK_CATS.forEach(c=>setRows.push(["Wochenübersicht",c.label,S.settings.weekCats[c.key]===false?"aus":"an",c.key]));
-  XLSX.utils.book_append_sheet(wb,makeSheet(["Typ","Bereich","Wert","ID","Gruppe","Intensität (Vorschlag 1–4)","Volumen (Vorschlag 1–4)"],setRows,[26,12,40,14,18,14,14]),"Tracking-Einstellungen");
+  XLSX.utils.book_append_sheet(wb,makeSheet(["Typ","Bereich","Wert","ID","Gruppe","Intensität (Vorschlag 1–4)","Volumen (Vorschlag 1–4)","Gewicht Intensität","Gewicht Volumen","Status"],setRows,[26,12,40,14,18,14,14,12,12,10]),"Tracking-Einstellungen");
   XLSX.utils.book_append_sheet(wb,makeSheet(["Woche (Montag)","KW","Bereich","Dimension","Notiz","Basis (Planung)","Geändert","Bereich-Key"],
     S.planNotes.slice().sort((a,b)=>a.wk<b.wk?-1:a.wk>b.wk?1:0).map(n=>[n.wk,"KW"+isoWeekNo(n.wk),areaLabel(n.area),dimLabel(n.dim),n.text,n.base||"",n.editedAt?new Date(n.editedAt).toLocaleString("de-CH"):"",n.area]),[15,7,16,13,50,40,17,12],["Basis (Planung)"]),"Ziele-Notizen");
   XLSX.utils.book_append_sheet(wb,makeSheet(["Woche (Montag)","KW","Bereich","Status","Notiz","Bereich-Key"],
@@ -523,10 +532,11 @@ function parseTrackingWb(wb){
     if(/körpergewicht/i.test(t)){N.settings.defaultBodyweight=num(v);return;} if(!v)return;
     if(/reflexion/i.test(t))N.settings.reflection[sp].push({id:idOr(r["ID"],"q"),q:v});
     else if(/^skala/i.test(t)){if(num(v)===4)fileScale4=true;}
-    else if(/gruppe/i.test(t)){const G=N.settings.tagGroups[sp]=N.settings.tagGroups[sp]||[];if(!G.some(g=>g.name===v))G.push({id:idOr(r["ID"],"tg"),name:v,tags:[]});}
+    else if(/gruppe/i.test(t)){const G=N.settings.tagGroups[sp]=N.settings.tagGroups[sp]||[];const w=k=>{const n=num(r[k]);return n>0?n:1;};let g=G.find(x=>x.name===v);
+      if(!g){g={id:idOr(r["ID"],"tg"),name:v,tags:[]};G.push(g);}g.wi=w("Gewicht Intensität");g.wv=w("Gewicht Volumen");}
     else if(/tag|sportart/i.test(t)){const G=N.settings.tagGroups[sp]=N.settings.tagGroups[sp]||[];const gn=String(r["Gruppe"]||"").trim()||(sp==="other"?"Sportart":"Fokus");
       let g=G.find(x=>x.name===gn);if(!g){g={id:idOr(r["ID"],"tg"),name:gn,tags:[]};G.push(g);}const iv=k=>{const n=num(r[k]);return n>=1&&n<=4?Math.round(n):null;};
-      if(!g.tags.some(x=>x.name.toLowerCase()===v.toLowerCase()))g.tags.push({name:v,i:iv("Intensität (Vorschlag 1–4)"),v:iv("Volumen (Vorschlag 1–4)")});}});
+      if(!g.tags.some(x=>x.name.toLowerCase()===v.toLowerCase()))g.tags.push({name:v,i:iv("Intensität (Vorschlag 1–4)"),v:iv("Volumen (Vorschlag 1–4)"),old:/^alt/i.test(String(r["Status"]||""))||undefined});}});
   N.settings.scale=4;
   // Sessions + Technik
   const techBy={};sheetObjs(wb,"Technik-Reflexion").forEach(r=>{const sid=String(r["Session-ID"]||"").trim();if(!sid)return;(techBy[sid]=techBy[sid]||[]).push({qid:String(r["Frage-ID"]||"").trim()||uid("q"),q:String(r["Frage"]||""),a:String(r["Antwort"]||"")});});
@@ -578,7 +588,7 @@ function parseTrackingWb(wb){
     N.settings.gripPresets.push({id:idOr(r["ID"],"gp"),name:n,kind,sw:/je satz/.test(hs)?"set":/allen/.test(hs)?"all":"rep",program:String(r["Programm"]||""),hand:/^l/.test(hs)?"left":/^r/.test(hs)?"right":"both",lat:/^uni/.test(hs)||(kind==="train"&&/^(l|r)/.test(hs))?"uni":"bi",sets:num(r["Sätze"]),reps:num(r["Wdh"]),sec:num(r["Sek/Wdh"]),restRep:num(r["Pause Wdh (s)"]),restSet:num(r["Satzpause (s)"]),load:num(r["Ø Last (kg)"]),note:String(r["Notiz"]||"")});});
   sheetObjs(wb,"Griff-Training").forEach(r=>{const d=toISODate(r["Datum"]);if(!d)return;const h=String(r["Hand / Ausführung"]||r["Hand"]||"").toLowerCase();const kind=/test/i.test(String(r["Art"]||""))?"test":"train";
     N.gripTrain.push({id:idOr(r["ID"],"gt"),kind,sw:/je satz/.test(h)?"set":/allen/.test(h)?"all":"rep",lat:/^uni/.test(h)||(kind==="train"&&/^(l|r)/.test(h))?"uni":"bi",restRep:num(r["Pause Wdh (s)"]),restSet:num(r["Satzpause (s)"]),date:d,time:String(r["Zeit"]||""),source:/sensor/i.test(String(r["Quelle"]||""))?"sensor":"manual",program:String(r["Programm"]||""),hand:/^l/.test(h)?"left":/^r/.test(h)?"right":"both",
-      sets:num(r["Sätze"]),reps:num(r["Wdh"]),sec:num(r["Sek/Wdh"]),load:num(r["Ø Last (kg)"]),peak:num(r["Peak (kg)"]),tut:/sensor/i.test(String(r["Quelle"]||""))?num(r["TUT (s)"]):null,vol:/sensor/i.test(String(r["Quelle"]||""))?num(r["Volumen (kg·s)"]):null,mvc:num(r["Intensität (% MVC)"]),band:num(r["Im Zielband (%)"]),note:String(r["Notiz"]||""),sensorId:String(r["Sensor-ID"]||"")});});
+      sets:num(r["Sätze"]),reps:num(r["Wdh"]),sec:num(r["Sek/Wdh"]),load:num(r["Ø Last (kg)"]),peak:num(r["Peak (kg)"]),tut:/sensor/i.test(String(r["Quelle"]||""))?num(r["TUT (s)"]):null,vol:/sensor/i.test(String(r["Quelle"]||""))?num(r["Volumen (kg·s)"]):null,mvc:num(r["Intensität (% MVC)"]),band:num(r["Im Zielband (%)"]),note:String(r["Notiz"]||""),sensorId:String(r["Sensor-ID"]||""),preset:String(r["Preset"]||"").trim()||undefined});});
   sheetObjs(wb,"Ziele-Notizen").forEach(r=>{const d=toISODate(r["Woche (Montag)"]);const area=String(r["Bereich-Key"]||"").trim();if(!d||!area)return;
     const dl=String(r["Dimension"]||"").toLowerCase();const dim=(area==="gesamt"||area==="balance")?"all":dl.startsWith("vol")?"vol":dl.startsWith("int")?"int":"all";
     N.planNotes.push({wk:weekKey(d),area,dim,text:String(r["Notiz"]==null?"":r["Notiz"]),base:String(r["Basis (Planung)"]==null?"":r["Basis (Planung)"]),editedAt:Date.now()});});
@@ -771,7 +781,7 @@ function updatePill(){const p=$("#savePill"),t=$("#savePillTxt");if(!p)return;p.
   t.textContent=S.meta.dirty?"Nicht gespeichert":S.meta.lastSaved?"Gespeichert "+new Date(S.meta.lastSaved).toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"}):"Noch nie gespeichert";}
 function render(){renderTabs();updatePill();const v=$("#view");
   v.innerHTML=UI.tab==="woche"?viewWoche():UI.tab==="sess"?viewSessions():UI.tab==="kraft"?viewKraft():UI.tab==="gewicht"?viewGewicht():viewMehr();
-  if(UI.tab==="kraft"&&UI.kraft==="str")renderStrExercises();}
+  if(UI.tab==="kraft"&&(UI.kraft==="str"||(UI.kraft==="griff"&&UI.gtMode==="sets")))renderStrExercises();}
 const subtabs=(items,cur,act)=>`<div class="subtabs" role="tablist">${items.map(([k,l])=>`<button data-act="${act}" data-v="${k}" aria-current="${cur===k}">${l}</button>`).join("")}</div>`;
 
 /* =====================================================================
@@ -899,29 +909,30 @@ function sessScaleRow_(kind,sug){const cur=kind==="int"?sessEdInt:sessEdVol;cons
 /* Erst Tags, dann Intensität/Volumen: Vorschlag blau, Wahl per Antippen */
 function sessScaleBox_(sp){const sg=sessSuggest_(sp,sessEdFocus);const show=sessShowScale||sessEdFocus.length||sessEdInt!=null||sessEdVol!=null;
   if(!show)return `<div class="hint scalewait">Wähle oben die Tags – daraus schlägt die App Intensität und Volumen vor. <button type="button" class="linkbtn" data-act="sessScaleShow">ohne Tags bewerten</button></div>`;
-  const why=sg.src.length?`Vorschlag aus ${sg.src.map(t=>esc(t.name)+" ("+[t.i?"I "+t.i:"",t.v?"V "+t.v:""].filter(Boolean).join(" · ")+")").join(", ")} – zum Übernehmen antippen.`
+  const why=sg.src.length?[suggestWhy_(sg,"i","Intensität:"),suggestWhy_(sg,"v","Volumen:")].filter(Boolean).join("<br>")+"<br>Blau = Vorschlag – zum Übernehmen antippen."
     :sessEdFocus.length?"Für die gewählten Tags ist kein Vorschlag hinterlegt (Mehr ▸ Session-Tags).":"";
   return `<div><span class="fldlab">Intensität</span><div class="scale s4" id="sessIntRow">${sessScaleRow_("int",sg.i)}</div></div>
     <div style="margin-top:10px"><span class="fldlab">Volumen</span><div class="scale s4 vol" id="sessVolRow">${sessScaleRow_("vol",sg.v)}</div></div>${why?`<p class="hint" style="margin:6px 0 0">${why}</p>`:""}`;}
 function sessFocusChips_(sp){const chip=t=>{const d=tagDef_(sp,t);const iv=d&&(d.i||d.v)?`<small>${d.i?"I"+d.i:""}${d.i&&d.v?"·":""}${d.v?"V"+d.v:""}</small>`:"";
     return `<button type="button" class="ftag ${sessEdFocus.includes(t)?"on":""}" data-act="sessFocus" data-t="${esc(t)}">#${esc(t)}${iv}</button>`;};
-  const G=tagGroups_(sp);let h=G.map(g=>`<div class="tgroup"><div class="tglab">${esc(g.name)}</div><div class="chips">${g.tags.map(t=>chip(t.name)).join("")}<button type="button" class="ftag add" data-act="sessFocusNew" data-sp="${sp}" data-g="${g.id}">+ neu</button></div></div>`).join("");
+  const G=tagGroups_(sp).filter(g=>g.tags.some(t=>!t.old||sessEdFocus.includes(t.name))||!g.tags.length);let h=G.map(g=>`<div class="tgroup"><div class="tglab">${esc(g.name)}</div><div class="chips">${g.tags.filter(t=>!t.old||sessEdFocus.includes(t.name)).map(t=>chip(t.name)).join("")}<button type="button" class="ftag add" data-act="sessFocusNew" data-sp="${sp}" data-g="${g.id}">+ neu</button></div></div>`).join("");
   const reg=new Set(sessFocusReg_(sp).map(x=>x.toLowerCase()));const loose=sessAllFocusTags_(sp).filter(t=>!reg.has(t.toLowerCase()));
   if(loose.length)h+=`<div class="tgroup"><div class="tglab">Weitere (ohne Gruppe)</div><div class="chips">${loose.map(chip).join("")}</div></div>`;
-  if(!G.length)h+=`<div class="chips"><span class="hint" style="align-self:center">Noch keine Tag-Gruppen – </span><button type="button" class="ftag add" data-act="tgAdd" data-sp="${sp}">+ Gruppe anlegen</button></div>`;
+  if(!tagGroups_(sp).length)h+=`<div class="chips"><span class="hint" style="align-self:center">Noch keine Tag-Gruppen – </span><button type="button" class="ftag add" data-act="tgAdd" data-sp="${sp}">+ Gruppe anlegen</button></div>`;
   return h;}
 function tagModal_(sp,g,t,done){const opts=L=>[{value:"",label:"–"}].concat([1,2,3,4].map(n=>({value:String(n),label:n+" "+L[n]})));
   inputModal({title:t?"Tag bearbeiten":"Neuer Tag · "+g.name,saveLabel:t?"Speichern":"Anlegen",fields:[
     {key:"n",label:"Tag",value:t?t.name:"",required:true,placeholder:sp==="climb"?"z. B. Bouldern, Flashen, Redpoint":"z. B. Sparring, Pratzen"},
     {key:"i",label:"Vorschlag Intensität",type:"buttons",value:t&&t.i?String(t.i):"",options:opts(SESS_INT_LABELS)},
-    {key:"v",label:"Vorschlag Volumen",type:"buttons",value:t&&t.v?String(t.v):"",options:opts(SESS_VOL_LABELS)}],
-    onSave:v=>{const name=String(v.n).trim().replace(/^#/,"");if(!name)return;const iv=+v.i||null,vv=+v.v||null;const dup=tagDef_(sp,name);
+    {key:"v",label:"Vorschlag Volumen",type:"buttons",value:t&&t.v?String(t.v):"",options:opts(SESS_VOL_LABELS)},
+    {key:"o",label:"Status",type:"buttons",value:t&&t.old?"alt":"aktiv",options:[{value:"aktiv",label:"aktiv"},{value:"alt",label:"alt – beim Erfassen ausblenden"}]}],
+    onSave:v=>{const name=String(v.n).trim().replace(/^#/,"");if(!name)return;const iv=+v.i||null,vv=+v.v||null,old=v.o==="alt";const dup=tagDef_(sp,name);
       if(dup&&(!t||dup.name.toLowerCase()!==t.name.toLowerCase())){toast("„"+name+"“ gibt es schon (Gruppe "+dup.group+")");return;}
-      if(t){const old=t.name;t.name=name;t.i=iv;t.v=vv;if(old!==name){S.sessions.forEach(x=>{if(x.sport===sp&&x.focusTags)x.focusTags=x.focusTags.map(z=>z===old?name:z);});sessEdFocus=sessEdFocus.map(z=>z===old?name:z);}}
-      else g.tags.push({name,i:iv,v:vv});persist();done(name);}});}
+      if(t){const prev=t.name;t.name=name;t.i=iv;t.v=vv;t.old=old||undefined;if(prev!==name){S.sessions.forEach(x=>{if(x.sport===sp&&x.focusTags)x.focusTags=x.focusTags.map(z=>z===prev?name:z);});sessEdFocus=sessEdFocus.map(z=>z===prev?name:z);}}
+      else g.tags.push({name,i:iv,v:vv,old:old||undefined});persist();done(name);}});}
 function tagSettings_(sp){const G=tagGroups_(sp);
-  return G.map((g,gi)=>`<div class="tgset"><div class="row"><b class="grow">${esc(g.name)}</b><button class="btn ghost small" data-act="tgMove" data-sp="${sp}" data-g="${g.id}" data-d="-1" ${gi===0?"disabled":""} aria-label="nach oben">↑</button><button class="btn ghost small" data-act="tgMove" data-sp="${sp}" data-g="${g.id}" data-d="1" ${gi===G.length-1?"disabled":""} aria-label="nach unten">↓</button><button class="btn ghost small" data-act="tgRename" data-sp="${sp}" data-g="${g.id}" aria-label="Gruppe umbenennen">✎</button><button class="x" data-act="tgDel" data-sp="${sp}" data-g="${g.id}" aria-label="Gruppe löschen">×</button></div>
-    <div class="chips" style="margin-top:6px">${g.tags.map(t=>`<span class="tagpill"><button class="ftag" data-act="tagEdit" data-sp="${sp}" data-g="${g.id}" data-t="${esc(t.name)}">#${esc(t.name)} <small>I ${t.i||"–"} · V ${t.v||"–"}</small></button><button class="x" data-act="tagDel" data-sp="${sp}" data-g="${g.id}" data-t="${esc(t.name)}" aria-label="Tag entfernen">×</button></span>`).join("")}<button class="ftag add" data-act="tagAdd" data-sp="${sp}" data-g="${g.id}">+ Tag</button></div></div>`).join("")
+  return G.map((g,gi)=>`<div class="tgset"><div class="row"><div class="grow"><b>${esc(g.name)}</b><div class="hint" style="margin:0">Gewicht I ×${fmt1_(g.wi||1)} · V ×${fmt1_(g.wv||1)}</div></div><button class="btn ghost small" data-act="tgMove" data-sp="${sp}" data-g="${g.id}" data-d="-1" ${gi===0?"disabled":""} aria-label="nach oben">↑</button><button class="btn ghost small" data-act="tgMove" data-sp="${sp}" data-g="${g.id}" data-d="1" ${gi===G.length-1?"disabled":""} aria-label="nach unten">↓</button><button class="btn ghost small" data-act="tgRename" data-sp="${sp}" data-g="${g.id}" aria-label="Gruppe bearbeiten (Name, Gewichte)">✎</button><button class="x" data-act="tgDel" data-sp="${sp}" data-g="${g.id}" aria-label="Gruppe löschen">×</button></div>
+    <div class="chips" style="margin-top:6px">${g.tags.slice().sort((a,b)=>(!!a.old)-(!!b.old)).map(t=>`<span class="tagpill${t.old?" old":""}"><button class="ftag" data-act="tagEdit" data-sp="${sp}" data-g="${g.id}" data-t="${esc(t.name)}">#${esc(t.name)} <small>I ${t.i||"–"} · V ${t.v||"–"}${t.old?" · alt":""}</small></button><button class="x" data-act="tagDel" data-sp="${sp}" data-g="${g.id}" data-t="${esc(t.name)}" aria-label="Tag entfernen">×</button></span>`).join("")}<button class="ftag add" data-act="tagAdd" data-sp="${sp}" data-g="${g.id}">+ Tag</button></div></div>`).join("")
     +`<button class="btn small ghost" style="margin-top:6px" data-act="tgAdd" data-sp="${sp}">+ Gruppe</button>`;}
 function sessFormQuestions_(sp,editing){if(editing&&editing.technique&&editing.technique.length)return editing.technique.map(t=>({id:t.qid,q:t.q}));return sessReflectionSet_(sp);}
 function viewSessions(){
@@ -932,7 +943,7 @@ function viewSessions(){
   const qs=sessFormQuestions_(sp,editing);
   h+=`<div class="card stack"><h3>${sportLabel(sp)} — ${editing?"Session bearbeiten":"neue Session"}</h3>
     ${dateField("f_sdate",editing?editing.date:null)}
-    <div><span class="fldlab">${sp==="other"?"Sportart &amp; Tags":"Tags"}</span><div id="sessFocusChips">${sessFocusChips_(sp)}</div></div>
+    <div><div class="row"><span class="fldlab grow">${sp==="other"?"Sportart &amp; Tags":"Tags"}</span><button type="button" class="linkbtn" data-act="tagsManage" style="font-size:12.5px">Tags verwalten</button></div><div id="sessFocusChips">${sessFocusChips_(sp)}</div></div>
     <div id="sessScaleBox">${sessScaleBox_(sp)}</div>
     ${estSupported(sp)?`<div><span class="fldlab">Herzfrequenz</span><div class="chips"><button class="chip" data-act="sessNoHr" aria-pressed="${sessEdNoHr}">${sessEdNoHr?"✓ ":""}HR-Sensor nicht getragen</button></div>${sessEstBox_(sp,editing?editing.date:(entryDateDefault||today()))}</div>`:""}
     <div><span class="fldlab">Technik-Reflexion</span>${!qs.length?`<p class="hint" style="margin:2px 0 0">Noch keine Fragen definiert — unter Mehr ▸ Session-Reflexion anlegen.</p>`:
@@ -963,7 +974,7 @@ function sessSave(){
 /* =====================================================================
    KRAFTTRAINING — Wocheneintrag mit Katalog (wie Training Monitor)
    ===================================================================== */
-const blankEx=()=>({exerciseId:null,name:"",category:"other",unilateral:false,loadType:"weighted",bwCoeff:null,sets:[{reps:"",kg:""}]});
+const blankEx=m=>({exerciseId:null,name:"",category:m==="grip"?"grip":"other",unilateral:false,loadType:"weighted",bwCoeff:null,sets:[{reps:"",kg:""}]});
 let draftStr=[blankEx()],draftStrLocation=null,strEditId=null;
 function strBlankSet_(lt){if(lt==="hold")return {sec:"",addedKg:"",rir:null};if(lt==="bodyweight")return {reps:"",addedKg:"",rir:null};return {reps:"",kg:"",rir:null};}
 /* ===== GRIFFKRAFT-TRAINING (manuell + Sensor/GripForge) =====
@@ -990,7 +1001,45 @@ let gtDraft=null,gtEditId=null;
 function gtBlank(kind){kind=kind||UI.gtKind||"train";const last=(S.gripTrain||[]).filter(g=>g.source!=="sensor"&&gtKind(g)===kind).sort((a,b)=>a.date<b.date?1:-1)[0]||{};
   return kind==="test"?{kind,date:today(),program:last.program||"Max-Kraft-Test",hand:last.hand||"both",lat:"bi",sets:last.sets||1,reps:last.reps||3,sec:last.sec||5,restRep:last.restRep??60,restSet:last.restSet??0,load:null,peak:null,note:""}
     :{kind,date:today(),program:last.program||"Max Hangs",hand:"both",lat:gtLat(last.lat?last:{lat:"bi"}),sw:gtSwitch(last),sets:last.sets||5,reps:last.reps||1,sec:last.sec||10,restRep:last.restRep??3,restSet:last.restSet??180,load:last.load??null,peak:null,note:""};}
-function viewGriffTraining(){
+/* Griffkraft „wie Kraftübungen“: derselbe Sätze-Editor wie im Krafttraining, nur Griffkraft-Übungen.
+   Gespeichert wird in die Kraftwoche (Kraft-Sätze) → zählt in der Planung bei Kraft · Griffkraft und in der Kraft-Frische. */
+let STR_MODE="str";const STR_DRAFTS={};
+function strUseDraft(mode){if(STR_MODE===mode)return;STR_DRAFTS[STR_MODE]={d:draftStr,loc:draftStrLocation};STR_MODE=mode;const o=STR_DRAFTS[mode];draftStr=o?o.d:[blankEx(mode)];draftStrLocation=o?o.loc:null;}
+function viewGriffTraining(){const mode=UI.gtMode==="sets"?"sets":"prog";
+  const seg=`<div class="seg" style="margin-bottom:12px">${[["prog","Programm & Timer"],["sets","Sätze wie Kraftübungen"]].map(([k,l])=>`<button data-act="gtMode" data-v="${k}" aria-pressed="${mode===k}">${l}</button>`).join("")}</div>`;
+  if(mode==="sets")return seg+viewGripSets();strUseDraft("str");return seg+viewGriffTrainingProg();}
+function viewGripSets(){strUseDraft("grip");if(strEditId)strEditId=null;if(!draftStr.length)draftStr=[blankEx("grip")];
+  let h=`<div class="card stack"><h3>Griffkraft — Sätze</h3>
+    <p class="hint" style="margin:0">Wie im Krafttraining: Übung wählen, dann jeden Satz einzeln mit RIR. <b>Halten</b> = Sekunden (+ Zusatzlast), <b>Gewicht</b> = Wdh × kg (z. B. Block, Pinch, Wrist Roller). Gespeichert wird in deine Kraftwoche – so zählt es in der Planung bei Kraft · Griffkraft und in der Kraft-Frische.</p>
+    ${dateField("f_date",null)}
+    <div id="strExercises"></div>
+    <div class="row wrapok"><button class="btn small" data-act="strAddEx">+ Übung</button><button class="btn small ghost" data-act="strCatalog">Katalog verwalten</button></div>
+    <button class="btn primary block" data-act="gripSetsSave">Sätze speichern</button></div>`;
+  // Verlauf: Griffkraft-Übungen aus den Kraftwochen
+  const rows=[];S.str.forEach(w=>(w.exercises||[]).forEach((ex,ei)=>{if((ex.category||"")!=="grip")return;rows.push({w,ex,ei});}));
+  h+=`<div class="grouplab">Verlauf · als Kraftsätze</div>`+(rows.length?`<div class="list">${rows.slice(0,30).map(({w,ex,ei})=>{const lt=strLoadType_(ex);const bw=w.bw!=null?+w.bw:bwForDate_(w.date);
+      const sets=(ex.sets||[]).map(st=>{const rir=st.rir!=null&&st.rir!==""?` R${RIR_BANDS.find(b=>+b[0]===+st.rir)?.[1]||st.rir}`:"";if(lt==="hold"){const a=+st.addedKg||0;return st.sec+"s"+(a?` +${a}kg`:"")+rir;}
+        if(lt==="bodyweight"){const a=+st.addedKg||0;return st.reps+"×"+(a?`KG+${a}`:"KG")+rir;}return st.reps+"×"+st.kg+"kg"+rir;}).join(" · ");
+      const tut=lt==="hold"?(ex.sets||[]).reduce((a,st)=>a+(+st.sec||0),0):null;const vol=lt==="hold"&&bw!=null?(ex.sets||[]).reduce((a,st)=>a+(+st.sec||0)*strEffLoad_(ex,st,bw),0):null;
+      return `<div class="li" style="align-items:flex-start"><div class="grow"><div class="t">${fmtDate(w.date)} · ${esc(ex.name)} <span class="tchip ${lt}">${STR_TYPE_LABEL[lt]}</span></div><div class="s">${esc(sets)}${tut?` · TUT ${Math.round(tut)} s`:""}${vol?` · ${Math.round(vol).toLocaleString("de-CH")} kg·s`:""}</div></div>
+        <button class="x" data-act="gripSetsDel" data-id="${w.id}" data-ei="${ei}" aria-label="Löschen">×</button></div>`;}).join("")}</div>`:`<div class="list"><div class="empty">Noch keine Griffkraft-Sätze erfasst.</div></div>`);
+  return h;}
+function addGripSets(){const date=getDate("f_date");const bw=bwForDate_(date);const exercises=[];let missing=false;
+  const rir=st=>(st.rir==null||st.rir==="")?null:+st.rir;const addK=st=>(st.addedKg===""||st.addedKg==null)?0:+st.addedKg;
+  draftStr.forEach(ex=>{const lt=ex.loadType||"weighted";let sets;
+    if(lt==="hold")sets=ex.sets.filter(st=>(+st.sec)>0).map(st=>({sec:+st.sec,addedKg:addK(st),rir:rir(st)}));
+    else if(lt==="bodyweight")sets=ex.sets.filter(st=>(+st.reps)>0).map(st=>({reps:+st.reps,addedKg:addK(st),rir:rir(st)}));
+    else sets=ex.sets.filter(st=>(+st.reps)>0&&(+st.kg)>=0).map(st=>({reps:+st.reps,kg:+st.kg,rir:rir(st)}));
+    if(!sets.length)return;if(!ex.exerciseId){missing=true;return;}
+    const sv={exerciseId:ex.exerciseId,name:ex.name||"Übung",category:"grip",unilateral:!!ex.unilateral,loadType:lt,sets};if(lt!=="weighted")sv.bwCoeff=ex.bwCoeff!=null?+ex.bwCoeff:1;exercises.push(sv);});
+  if(missing){toast("Für jede Übung mit Sätzen eine Katalog-Übung wählen");return;}
+  if(!exercises.length){toast("Mindestens einen Satz eingeben");return;}
+  /* in die Kraftwoche derselben Kalenderwoche einfügen – sonst neue Woche anlegen */
+  const wk=weekKey(date);let w=S.str.find(x=>weekKey(x.date)===wk);
+  if(w){w.exercises=(w.exercises||[]).concat(exercises);if(w.bw==null&&bw!=null)w.bw=bw;}
+  else{w={id:uid("sw"),date,bw,exercises,locationId:null,location:null,n:0,note:"Griffkraft"};S.str.unshift(w);sortDesc(S.str);}
+  draftStr=[blankEx("grip")];persist();render();toast("Griffkraft-Sätze in KW "+isoWeekNo(wk)+" gespeichert");}
+function viewGriffTrainingProg(){
   const ed=gtEditId?(S.gripTrain||[]).find(g=>g.id===gtEditId):null;if(!gtDraft)gtDraft=ed?Object.assign({},ed):gtBlank();const d=gtDraft;const c=gtCalc(d);
   let h=`${gtPresetBar(ed)}<div class="card stack" ${ed?'style="border-color:var(--recovery)"':""}><h3>Griffkraft — ${ed?"bearbeiten":gtKind(d)==="test"?"neuer Test":"neue Trainingseinheit"}</h3>
     ${ed?"":`<div class="seg">${[["train","Training"],["test","Test"]].map(([k,l])=>`<button data-act="gtKind" data-v="${k}" aria-pressed="${gtKind(d)===k}">${l}</button>`).join("")}</div>`}
@@ -1020,8 +1069,12 @@ function viewGriffTraining(){
   const byW={};(S.gripTrain||[]).forEach(g=>{const k=weekKey(g.date);const o=byW[k]||(byW[k]={n:0,vol:0,tut:0,peak:null});const c=gtCalc(g);o.n++;o.vol+=c.vol||0;o.tut+=c.tut||0;if(g.peak!=null)o.peak=Math.max(o.peak||0,g.peak);});
   const wks=Object.keys(byW).sort().reverse().slice(0,8);
   if(wks.length)h+=`<div class="grouplab">Wochen</div><div class="card tblwrap" style="padding:4px 8px"><table class="log"><tr><th>Woche</th><th>Einh.</th><th>TUT</th><th>Volumen</th><th>Peak</th></tr>${wks.map(k=>{const o=byW[k];return `<tr><td class="v">KW ${isoWeekNo(k)}</td><td class="v">${o.n}</td><td class="v">${Math.round(o.tut)} s</td><td class="v">${Math.round(o.vol).toLocaleString("de-CH")}</td><td class="v">${o.peak!=null?fmt(o.peak,1)+" kg":"–"}</td></tr>`;}).join("")}</table></div>`;
-  const list=(S.gripTrain||[]).slice().sort((a,b)=>(a.date+(a.time||""))<(b.date+(b.time||""))?1:-1).slice(0,25);
-  h+=`<div class="grouplab">Verlauf</div>`+(list.length?`<div class="list">${list.map(g=>{const c=gtCalc(g);return `<div class="li" style="align-items:flex-start"><div class="grow"><div class="t">${fmtDate(g.date)}${g.time?" "+esc(g.time):""} · ${esc(g.program||"–")} <span class="tchip ${g.source==="sensor"?"hold":"weighted"}">${g.source==="sensor"?"Sensor":"manuell"}</span></div>
+  const all=(S.gripTrain||[]).slice().sort((a,b)=>(a.date+(a.time||""))<(b.date+(b.time||""))?1:-1);
+  const used={};all.forEach(g=>{const p=gtPresetOf(g);const k=p?p.id:"_none";used[k]=(used[k]||0)+1;});
+  const P=gtPresets().filter(p=>used[p.id]);let flt=UI.gtFilter&&(UI.gtFilter==="_none"?used._none:used[UI.gtFilter])?UI.gtFilter:null;
+  const list=all.filter(g=>{if(!flt)return true;const p=gtPresetOf(g);return flt==="_none"?!p:p&&p.id===flt;}).slice(0,flt?60:25);
+  const fbar=P.length?`<div class="chips" style="margin-bottom:8px"><button class="ftag ${!flt?"on":""}" data-act="gtFilter" data-v="">alle</button>${P.map(p=>`<button class="ftag ${flt===p.id?"on":""}" data-act="gtFilter" data-v="${p.id}">${esc(p.name)} <small>${used[p.id]}</small></button>`).join("")}${used._none?`<button class="ftag ${flt==="_none"?"on":""}" data-act="gtFilter" data-v="_none">ohne Preset <small>${used._none}</small></button>`:""}</div>`:"";
+  h+=`<div class="grouplab">Verlauf${flt?` <span style="font-weight:500">· ${esc(flt==="_none"?"ohne Preset":(P.find(p=>p.id===flt)||{}).name||"")}</span>`:""}</div>`+fbar+(list.length?`<div class="list">${list.map(g=>{const c=gtCalc(g);return `<div class="li" style="align-items:flex-start"><div class="grow"><div class="t">${fmtDate(g.date)}${g.time?" "+esc(g.time):""} · ${esc(g.program||"–")}${(()=>{const p=gtPresetOf(g);return p&&p.name!==g.program?` <span class="meta">· ${esc(p.name)}</span>`:"";})()} <span class="tchip ${g.source==="sensor"?"hold":"weighted"}">${g.source==="sensor"?"Sensor":"manuell"}</span></div>
       <div class="s">${gtKind(g)==="test"?"<b>Test</b> · ":""}${g.source==="sensor"?"":gtSideLabel(g)+" · "}${g.sets&&g.reps&&g.sec?`${g.sets}×${g.reps}×${g.sec}s · `:""}${g.load!=null?"Ø "+fmt(g.load,1)+" kg · ":""}${g.peak!=null?"Peak "+fmt(g.peak,1)+" kg · ":""}${c.vol!=null?Math.round(c.vol).toLocaleString("de-CH")+" kg·s":""}${g.mvc!=null?" · "+Math.round(g.mvc)+" % MVC":""}${g.note?" · "+esc(g.note):""}</div></div>
       ${g.source!=="sensor"?`<button class="btn ghost small" data-act="gtEdit" data-id="${g.id}" aria-label="Bearbeiten">✎</button>`:""}<button class="x" data-act="gtDel" data-id="${g.id}" aria-label="Löschen">×</button></div>`;}).join("")}</div>`:`<div class="list"><div class="empty">Noch kein Griffkraft-Training erfasst.</div></div>`);
   return h;}
@@ -1076,10 +1129,13 @@ function gtNext(){gtT.i++;if(gtT.i>=gtT.plan.length){gtTimerFinish();return;}con
   if(st.t==="work"){gtBeep(1046,280);try{navigator.vibrate&&navigator.vibrate(200);}catch(_){}}else{gtBeep(392,350);try{navigator.vibrate&&navigator.vibrate([80,60,80]);}catch(_){}}gtTimerRender();}
 function gtTimerFinish(){clearInterval(gtT.iv);gtWake(false);gtBeep(784,200);setTimeout(()=>gtBeep(1046,400),220);try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(_){}
   const d=gtT.d;gtT=null;$("#modalRoot").innerHTML="";
+  const cur=id=>{const el=document.getElementById(id);return el?el.value:"";};const test=gtKind(d)==="test";
   openModal(`<h3>Fertig 💪</h3><p class="hint">${esc(d.program||"Griffkraft")} · ${gtSideLabel(d)} · ${d.sets}×${d.reps}×${d.sec}s</p>
-    <p class="hint">Trag jetzt ${gtKind(d)==="test"?"den Max-Wert (Peak)":"Last und ggf. Peak"} ein und speichere die Einheit.</p>
-    <div class="acts"><button class="btn primary" data-act="closeModal">Zum Formular</button></div>`);
-  setTimeout(()=>{const el=document.getElementById(gtKind(d)==="test"?"gt_peak":"gt_load");if(el){el.scrollIntoView({block:"center"});}},150);}
+    <div class="grid2">${test?"":`<div><label class="fldlab" for="gtf_load">Ø Last (kg)</label><input id="gtf_load" type="number" inputmode="decimal" step="0.5" value="${esc(cur("gt_load"))}"></div>`}
+      <div><label class="fldlab" for="gtf_peak">Peak (kg)${test?"":" <i>(optional)</i>"}</label><input id="gtf_peak" type="number" inputmode="decimal" step="0.5" value="${esc(cur("gt_peak"))}"></div></div>
+    <div style="margin-top:8px"><label class="fldlab" for="gtf_note">Notiz <i>(optional)</i></label><input id="gtf_note" type="text" value="${esc(cur("gt_note"))}"></div>
+    <div class="acts"><button class="btn ghost" data-act="closeModal">Noch anpassen</button><button class="btn primary" data-act="gtFinishSave">Speichern</button></div>`);
+  setTimeout(()=>{const el=document.getElementById(test?"gtf_peak":"gtf_load");if(el)el.focus();},150);}
 function gtTimerStop(){if(!gtT)return;clearInterval(gtT.iv);gtWake(false);gtT=null;$("#modalRoot").innerHTML="";}
 function gtTimerRender(){if(!gtT)return;const st=gtT.plan[gtT.i];const nx=gtT.plan[gtT.i+1];const sec=Math.ceil(gtT.paused?gtT.remain:Math.max(0,(gtT.endAt-Date.now())/1000));
   const totalWork=gtT.plan.filter(x=>x.t==="work").length,doneWork=gtT.plan.slice(0,gtT.i).filter(x=>x.t==="work").length;const d=gtT.d;
@@ -1092,11 +1148,16 @@ function gtTimerRender(){if(!gtT)return;const st=gtT.plan[gtT.i];const nx=gtT.pl
     <div class="gtt-acts"><button class="btn" data-act="gtTPause">${gtT.paused?"▶ Weiter":"❚❚ Pause"}</button><button class="btn" data-act="gtTSkip">⏭ Weiter</button></div></div>`;}
 function gtReadForm(){const d=gtDraft;const v=id=>{const el=document.getElementById(id);return el?el.value:"";};d.date=getDate("gt_date");d.program=v("gt_prog").trim();d.note=v("gt_note").trim();
   ["sets","reps","sec","load","peak"].forEach(k=>{d[k]=num(v("gt_"+k));});d.restRep=num(v("gt_rr"));d.restSet=num(v("gt_rs"));}
+/* Zu welchem Preset gehört eine Einheit? Gespeichert (ab jetzt) – sonst passend nach Art, Programm und Sätze×Wdh×Sek; Sensor nach Programm, wenn eindeutig */
+function gtPresetOf(g){const P=gtPresets();if(g.presetId){const p=P.find(x=>x.id===g.presetId);if(p)return p;}if(g.preset){const p=P.find(x=>x.name===g.preset);if(p)return p;}
+  const prog=String(g.program||"").toLowerCase();if(!prog)return null;
+  if(g.source==="sensor"){const c=P.filter(p=>String(p.program||"").toLowerCase()===prog);return c.length===1?c[0]:null;}
+  return P.find(p=>String(p.program||"").toLowerCase()===prog&&gtKind(p)===gtKind(g)&&+p.sets===+g.sets&&+p.reps===+g.reps&&+p.sec===+g.sec)||null;}
 function gtTimerSummary(d){const t=gtPlan(d);if(!t.length)return "";const sec=t.reduce((a,x)=>a+x.dur,0);return `· ${Math.floor(sec/60)}:${String(Math.round(sec%60)).padStart(2,"0")} min`;}
 function viewKraft(){
   let h=`<div class="viewhead"><h2>Kraft</h2><div class="sub">Krafttraining je Woche · Griffkraft-Training · Kraftmessung (Recovery: Griff, Sprung)</div></div>`+subtabs([["str","Krafttraining"],["griff","Griffkraft-Training"],["mess","Kraftmessung"]],UI.kraft,"kraftTab");
   return h+(UI.kraft==="str"?viewStr():UI.kraft==="griff"?viewGriffTraining():viewMess());}
-function viewStr(){
+function viewStr(){strUseDraft("str");
   const editing=strEditId?S.str.find(w=>w.id===strEditId):null;if(!editing)strEditId=null;if(!draftStr.length)draftStr=[blankEx()];
   const locs=strLocations();
   const locSel=locs.length?`<div><label class="fldlab" for="f_loc">Trainingsort <i>— filtert die Übungsauswahl aufs vorhandene Material</i></label><select id="f_loc"><option value="" ${!draftStrLocation?"selected":""}>Alle Übungen (kein Ort)</option>${locs.map(l=>`<option value="${l.id}" ${draftStrLocation===l.id?"selected":""}>${esc(l.name)}</option>`).join("")}</select></div>`
@@ -1124,7 +1185,7 @@ function viewStr(){
 function renderStrExercises(){
   const host=$("#strExercises");if(!host)return;const bw=bwForDate_(getDate("f_date"));const loc=draftStrLocation?strLocationById_(draftStrLocation):null;const availAt=e=>strExAvailableAt_(e,loc);
   host.innerHTML=draftStr.map((ex,ei)=>{const lt=ex.loadType||"weighted";
-    const opts=STR_CATS.map(([ck,cn])=>{const items=S.strExercises.filter(e=>(e.category||"other")===ck).filter(e=>availAt(e)||ex.exerciseId===e.id);if(!items.length)return "";
+    const opts=STR_CATS.filter(([ck])=>STR_MODE!=="grip"||ck==="grip").map(([ck,cn])=>{const items=S.strExercises.filter(e=>(e.category||"other")===ck).filter(e=>availAt(e)||ex.exerciseId===e.id);if(!items.length)return "";
       return `<optgroup label="${cn}">`+items.map(e=>`<option value="${e.id}" ${ex.exerciseId===e.id?"selected":""}>${esc(e.name)}${e.loadType&&e.loadType!=="weighted"?" · "+STR_TYPE_LABEL[e.loadType]:""}${!availAt(e)?" ⚠︎":""}</option>`).join("")+`</optgroup>`;}).join("");
     return `<div class="exc"><div class="hd" style="align-items:center"><select data-strpick="${ei}" class="grow" aria-label="Übung ${ei+1}"><option value="" ${!ex.exerciseId?"selected":""}>— Übung wählen —</option>${opts}<option value="__new">＋ neue Übung…</option></select>
       ${ex.exerciseId?`<span class="tchip ${lt}">${STR_TYPE_LABEL[lt]}</span>`:""}${draftStr.length>1?`<button class="x" data-act="strRmEx" data-ei="${ei}" aria-label="Übung entfernen">×</button>`:""}</div>
@@ -1170,11 +1231,11 @@ function strEditWeek(id){const w=S.str.find(x=>x.id===id);if(!w)return;strEditId
   if(!draftStr.length)draftStr=[blankEx()];render();window.scrollTo(0,0);}
 
 /* ---- Katalog (Modal) ---- */
-function strAddExerciseModal(cb){
+function strAddExerciseModal(cb){const gm=STR_MODE==="grip";
   inputModal({title:"Neue Übung",saveLabel:"Anlegen",fields:[
-    {key:"name",label:"Name",placeholder:"z.B. Kreuzheben, Klimmzug, Plank",required:true},
-    {key:"cat",label:"Kategorie",type:"buttons",value:STR_CATS[0][0],options:STR_CATS.map(([v,l])=>({label:l,value:v}))},
-    {key:"lt",label:"Lasttyp",type:"buttons",value:"weighted",options:[{label:"Gewicht (Reps × kg)",value:"weighted"},{label:"Körpergewicht (Reps)",value:"bodyweight"},{label:"Halten (Sekunden)",value:"hold"}]},
+    {key:"name",label:"Name",placeholder:gm?"z.B. Hang 20 mm, Pinch Block, Wrist Roller":"z.B. Kreuzheben, Klimmzug, Plank",required:true},
+    {key:"cat",label:"Kategorie",type:"buttons",value:gm?"grip":STR_CATS[0][0],options:STR_CATS.map(([v,l])=>({label:l,value:v}))},
+    {key:"lt",label:"Lasttyp",type:"buttons",value:gm?"hold":"weighted",options:[{label:"Gewicht (Reps × kg)",value:"weighted"},{label:"Körpergewicht (Reps)",value:"bodyweight"},{label:"Halten (Sekunden)",value:"hold"}]},
     {key:"coeff",label:"KG-Faktor in % (nur Körpergewicht/Halten · Anteil des Körpergewichts, der bewegt wird)",type:"number",placeholder:"z.B. 100 = Klimmzug, 64 = Liegestütz"},
     {key:"uni",label:"Ausführung",type:"buttons",value:"bi",options:[{label:"bilateral",value:"bi"},{label:"unilateral (Tonnage ×2)",value:"uni"}]}],
     onSave:v=>{const name=v.name.trim();if(!name)return;const lt=v.lt||"weighted";const ex={id:uid("sx"),name,category:v.cat||"other",unilateral:v.uni==="uni",loadType:lt,materials:[],tested:[]};
@@ -1291,11 +1352,14 @@ function viewMehr(){
   h+=`<div class="card stack"><h3>Manuell${fsSupported?"":" (Handy)"}</h3><div class="grid2"><button class="btn primary" data-act="export">Excel exportieren</button><button class="btn" data-act="pickTracking">Excel laden</button></div>
     <button class="btn block" data-act="pickPlan">Plan laden (${FILE_PLAN})</button>
     <p class="hint" style="margin:0">${phoneNative()||!fsSupported?`Auf dem Handy speichert „Exportieren“ nach <b>Dokumente/Training/${FILE_TRACKING}</b>. „Laden“ öffnet die Dateiauswahl — dort findest du Dokumente/Training und links auch Google Drive. „Ordner verbinden“ gibt es nur am Computer.`:`Nach dem Bearbeiten in Excel die Datei wieder laden — die Excel ist die Wahrheit.`}</p></div>`;
-  h+=`<details class="fold"><summary>Session-Tags, Vorschläge &amp; Reflexion</summary><div class="body">${SESS_SPORTS.map(([sp,label])=>{const qs=sessReflectionSet_(sp),tags=sessFocusReg_(sp);
+  h+=`<details class="fold" id="foldTags"${UI.openTags?" open":""}><summary>Tags &amp; Vorschläge</summary><div class="body"><p class="hint" style="margin:0 0 8px">Hier verwaltest du alle Session-Tags. Beim Erfassen wählst du zuerst Tags; daraus schlägt die App Intensität und Volumen (1–4) vor:
+      je Gruppe der Durchschnitt der gewählten Tags, die Gruppen gewichtet mit ihrem Faktor (✎ an der Gruppe). Tag antippen = Werte ändern oder als <b>alt</b> markieren – alte Tags sind beim Erfassen ausgeblendet, bleiben aber in deinen Sessions.</p>
+    ${SESS_SPORTS.map(([sp,label])=>`<div class="grouplab" style="margin:12px 0 6px">${label}</div>${tagSettings_(sp)}`).join("")}</div></details>`;
+  h+=`<details class="fold"><summary>Session-Reflexion</summary><div class="body">${SESS_SPORTS.map(([sp,label])=>{const qs=sessReflectionSet_(sp),tags=sessFocusReg_(sp);
     return `<div style="margin-bottom:16px"><div class="grouplab" style="margin:8px 0 6px">${label}</div><div class="meta" style="margin-bottom:4px">Reflexionsfragen (aktuelles Set — gilt ab nächster Session)</div>
       <div class="list">${qs.length?qs.map((q,i)=>`<div class="li"><div class="grow" style="font-size:14px">${esc(q.q)}</div><button class="btn ghost small" data-act="refMove" data-sp="${sp}" data-id="${q.id}" data-d="-1" ${i===0?"disabled":""} aria-label="nach oben">↑</button><button class="btn ghost small" data-act="refMove" data-sp="${sp}" data-id="${q.id}" data-d="1" ${i===qs.length-1?"disabled":""} aria-label="nach unten">↓</button><button class="btn ghost small" data-act="refRename" data-sp="${sp}" data-id="${q.id}" aria-label="Bearbeiten">✎</button><button class="x" data-act="refDel" data-sp="${sp}" data-id="${q.id}" aria-label="Löschen">×</button></div>`).join(""):'<div class="empty" style="padding:10px">Noch keine Fragen.</div>'}</div>
       <button class="btn small ghost" style="margin-top:6px" data-act="refAdd" data-sp="${sp}">+ Frage</button>
-      <div class="meta" style="margin:12px 0 2px">Tags &amp; Vorschläge</div><p class="hint" style="margin:0 0 6px">Beim Erfassen wählst du zuerst Tags. Aus den Werten der gewählten Tags (Mittelwert) schlägt die App Intensität und Volumen vor (1–4). Tag antippen = bearbeiten.</p>${tagSettings_(sp)}</div>`;}).join("")}</div></details>`;
+      </div>`;}).join("")}</div></details>`;
   h+=`<details class="fold"><summary>Wochenübersicht</summary><div class="body"><p class="hint" style="margin:0 0 8px">Welche Bereiche die Wochen-Checkliste abfragt.</p><div class="list">${WEEK_CATS.map(c=>`<div class="li"><label class="row grow"><input type="checkbox" data-act="wkCatToggle" data-k="${c.key}" ${S.settings.weekCats[c.key]!==false?"checked":""}> ${c.label}</label></div>`).join("")}</div></div></details>`;
   h+=`<details class="fold"><summary>Trainingsorte &amp; Material</summary><div class="body"><div class="meta" style="margin-bottom:6px">Material</div>
     <div class="list">${strMaterials().length?strMaterials().map(m=>`<div class="li"><div class="grow">${esc(m)}</div><button class="x" data-act="matDel" data-m="${esc(m)}" aria-label="Löschen">×</button></div>`).join(""):'<div class="empty" style="padding:10px">Noch kein Material angelegt.</div>'}</div>
@@ -1336,6 +1400,7 @@ const ACT={
   sessClose:()=>{sessShowNew=false;sessResetForm_();render();},
   sessCancel:()=>{sessResetForm_();sessShowNew=false;render();},
   sessScale:a=>{const k=a.dataset.k,v=+a.dataset.v;if(k==="int")sessEdInt=sessEdInt===v?null:v;else sessEdVol=sessEdVol===v?null:v;$("#sessScaleBox").innerHTML=sessScaleBox_(UI.sess);},
+  tagsManage:()=>{UI.tab="mehr";UI.openTags=true;saveUI();render();requestAnimationFrame(()=>{const f=document.getElementById("foldTags");if(f){f.open=true;f.scrollIntoView({block:"start"});}});},
   sessScaleShow:()=>{sessShowScale=true;$("#sessScaleBox").innerHTML=sessScaleBox_(UI.sess);},
   sessFocus:a=>{const t=a.dataset.t;const i=sessEdFocus.indexOf(t);if(i>=0)sessEdFocus.splice(i,1);else sessEdFocus.push(t);$("#sessFocusChips").innerHTML=sessFocusChips_(UI.sess);$("#sessScaleBox").innerHTML=sessScaleBox_(UI.sess);},
   sessFocusNew:a=>{const sp=a.dataset.sp,g=tagGroups_(sp).find(x=>x.id===a.dataset.g);if(!g)return;
@@ -1349,7 +1414,12 @@ const ACT={
   sessFilter:a=>{sessFilterTag=a.dataset.t||null;render();},
   // Kraft
   kraftTab:a=>{UI.kraft=a.dataset.v;saveUI();render();},
-  strAddEx:()=>{draftStr.push(blankEx());renderStrExercises();},
+  strAddEx:()=>{draftStr.push(blankEx(STR_MODE));renderStrExercises();},
+  gtMode:a=>{UI.gtMode=a.dataset.v;saveUI();render();},
+  gripSetsSave:()=>addGripSets(),
+  gripSetsDel:a=>{const w=S.str.find(x=>x.id===a.dataset.id);if(!w)return;const ei=+a.dataset.ei;const ex=w.exercises[ei];if(!ex)return;w.exercises.splice(ei,1);
+    const emptied=!w.exercises.length;if(emptied)S.str.splice(S.str.indexOf(w),1);persist();render();
+    undoToast("Griffkraft-Sätze gelöscht",()=>{if(emptied)S.str.push(w);w.exercises.splice(ei,0,ex);sortDesc(S.str);persist();render();});},
   strRmEx:a=>{draftStr.splice(+a.dataset.ei,1);renderStrExercises();},
   strAddSet:a=>{const ex=draftStr[+a.dataset.ei];ex.sets.push(strBlankSet_(ex.loadType||"weighted"));renderStrExercises();},
   strRmSet:a=>{draftStr[+a.dataset.ei].sets.splice(+a.dataset.si,1);renderStrExercises();},
@@ -1375,7 +1445,7 @@ const ACT={
   catDel:a=>{const arr=S.strExercises;const i=arr.findIndex(x=>x.id===a.dataset.id);if(i<0)return;const it=arr.splice(i,1)[0];persist();strRenderCatalogList_();undoToast("Übung gelöscht",()=>{arr.splice(Math.min(i,arr.length),0,it);persist();strRenderCatalogList_();});},
   // Kraftmessung
   gtPresetUse:a=>{const p=gtPresets().find(x=>x.id===a.dataset.id);if(!p)return;const date=gtDraft?getDate("gt_date"):today();
-    gtDraft={kind:p.kind==="test"?"test":"train",date,program:p.program||"",hand:p.hand||"both",lat:p.lat||"bi",sw:p.sw||"rep",sets:p.sets,reps:p.reps,sec:p.sec,restRep:p.restRep,restSet:p.restSet,load:p.load,peak:null,note:p.note||"",_preset:p.id};UI.gtKind=gtDraft.kind;saveUI();render();toast("Preset „"+p.name+"“ geladen");},
+    gtDraft={kind:p.kind==="test"?"test":"train",date,program:p.program||"",hand:p.hand||"both",lat:p.lat||"bi",sw:p.sw||"rep",sets:p.sets,reps:p.reps,sec:p.sec,restRep:p.restRep,restSet:p.restSet,load:p.load,peak:null,note:p.note||"",_preset:p.id};if(gtEditId){const ex=(S.gripTrain||[]).find(g=>g.id===gtEditId);if(ex)gtDraft.id=ex.id;}UI.gtKind=gtDraft.kind;saveUI();render();toast("Preset „"+p.name+"“ geladen");},
   gtPresetNew:()=>{gtReadForm();const d=gtDraft;inputModal({title:"Als Preset speichern",saveLabel:"Speichern",fields:[{key:"n",label:"Name",value:[d.program,d.sets&&d.reps&&d.sec?`${d.sets}×${d.reps}×${d.sec}s`:""].filter(Boolean).join(" "),required:true}],
     onSave:v=>{const name=v.n.trim();const P=gtPresets();const ex=P.find(p=>p.name.toLowerCase()===name.toLowerCase());
       const rec={name,kind:gtKind(d),program:d.program,hand:d.hand,lat:gtLat(d),sw:gtSwitch(d),sets:d.sets,reps:d.reps,sec:d.sec,restRep:d.restRep,restSet:d.restSet,load:d.load,note:d.note};
@@ -1397,10 +1467,13 @@ const ACT={
   gtTSkip:()=>{if(gtT)gtNext();},
   gtHand:a=>{gtReadForm();gtDraft.hand=a.dataset.v;render();},
   gtSave:()=>{gtReadForm();const d=gtDraft;if(!d.sets&&!d.load&&!d.peak){toast("Mindestens Sätze oder Last eintragen");return;}
-    S.gripTrain=S.gripTrain||[];const rec=Object.assign({},d,{source:"manual",id:gtEditId||uid("gt"),tut:null,vol:null});delete rec._preset;
+    S.gripTrain=S.gripTrain||[];const rec=Object.assign({},d,{source:"manual",id:gtEditId||uid("gt"),tut:null,vol:null});
+    const pr=d._preset&&gtPresets().find(p=>p.id===d._preset);if(pr){rec.presetId=pr.id;rec.preset=pr.name;}delete rec._preset;
     if(gtEditId){const i=S.gripTrain.findIndex(g=>g.id===gtEditId);S.gripTrain[i]=rec;}else S.gripTrain.push(rec);
     gtEditId=null;gtDraft=null;persist();render();toast("Griffkraft-Training gespeichert");},
   gtEdit:a=>{gtEditId=a.dataset.id;gtDraft=null;render();window.scrollTo(0,0);},
+  gtFinishSave:()=>{[["gtf_load","gt_load"],["gtf_peak","gt_peak"],["gtf_note","gt_note"]].forEach(([f,t])=>{const a=document.getElementById(f),b=document.getElementById(t);if(a&&b)b.value=a.value;});closeModal();ACT.gtSave();},
+  gtFilter:a=>{UI.gtFilter=a.dataset.v||null;saveUI();render();},
   gtCancel:()=>{gtEditId=null;gtDraft=null;render();},
   gtDel:a=>{if(gtEditId===a.dataset.id){gtEditId=null;gtDraft=null;}delWithUndo(S.gripTrain,a.dataset.id,"Einheit gelöscht");},
   pickGripSensor:()=>$("#fileGrip").click(),
@@ -1426,7 +1499,9 @@ const ACT={
   tagDel:a=>{const g=tagGroups_(a.dataset.sp).find(x=>x.id===a.dataset.g);if(!g)return;g.tags=g.tags.filter(x=>x.name!==a.dataset.t);persist();render();toast("Tag entfernt – bestehende Sessions behalten ihn");},
   tgAdd:a=>{const sp=a.dataset.sp;inputModal({title:"Neue Tag-Gruppe",saveLabel:"Anlegen",fields:[{key:"n",label:"Name der Gruppe",placeholder:sp==="climb"?"z. B. Disziplin, Spielform":sp==="kick"?"z. B. Inhalt, Partnerarbeit":"z. B. Sportart",required:true}],
     onSave:v=>{S.settings.tagGroups[sp]=tagGroups_(sp);S.settings.tagGroups[sp].push({id:uid("tg"),name:v.n.trim(),tags:[]});persist();render();}});},
-  tgRename:a=>{const g=tagGroups_(a.dataset.sp).find(x=>x.id===a.dataset.g);if(!g)return;inputModal({title:"Gruppe umbenennen",fields:[{key:"n",label:"Name",value:g.name,required:true}],onSave:v=>{g.name=v.n.trim();persist();render();}});},
+  tgRename:a=>{const g=tagGroups_(a.dataset.sp).find(x=>x.id===a.dataset.g);if(!g)return;inputModal({title:"Gruppe bearbeiten",fields:[{key:"n",label:"Name",value:g.name,required:true},
+      {key:"wi",label:"Gewicht für Intensität (Faktor, Standard 1)",type:"number",value:g.wi||1},{key:"wv",label:"Gewicht für Volumen (Faktor, Standard 1)",type:"number",value:g.wv||1}],
+    onSave:v=>{g.name=v.n.trim();const f=x=>{const n=parseFloat(String(x).replace(",","."));return n>0?n:1;};g.wi=f(v.wi);g.wv=f(v.wv);persist();render();}});},
   tgDel:a=>{const sp=a.dataset.sp,g=tagGroups_(sp).find(x=>x.id===a.dataset.g);if(!g)return;if(g.tags.length&&!confirm("Gruppe „"+g.name+"“ mit "+g.tags.length+" Tags löschen? Bestehende Sessions behalten ihre Tags."))return;
     S.settings.tagGroups[sp]=tagGroups_(sp).filter(x=>x!==g);persist();render();},
   tgMove:a=>{const sp=a.dataset.sp,G=tagGroups_(sp),i=G.findIndex(x=>x.id===a.dataset.g),j=i+(+a.dataset.d);if(i<0||j<0||j>=G.length)return;[G[i],G[j]]=[G[j],G[i]];persist();render();},
@@ -1445,6 +1520,7 @@ const ACT={
   reset:()=>{if(!confirm("Alle App-Daten in diesem Browser löschen?"))return;S=emptyState();GOALS=null;[LS_STATE,LS_GOALS].forEach(k=>localStorage.removeItem(k));draftStr=[blankEx()];render();}
 };
 document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a)return;const f=ACT[a.dataset.act];if(f)f(a,e);});
+document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="foldTags"){UI.openTags=e.target.open;saveUI();}},true);
 document.addEventListener("input",e=>{const t=e.target;
   if(t.matches("[data-kw]")){const b=document.getElementById(t.id+"_kw");if(b&&t.value)b.textContent=kwLabel(t.value);if(t.id==="f_date")renderStrExercises();return;}
   if(t.dataset.str){const [ei,si,f]=t.dataset.str.split("|");const ex=draftStr[+ei];ex.sets[+si][f]=t.value;const eff=document.getElementById(`eff${ei}_${si}`);if(eff){const bw=bwForDate_(getDate("f_date"));eff.textContent="≈ "+(bw!=null?Math.round(strEffLoad_(ex,ex.sets[+si],bw))+" kg":"–");}return;}
