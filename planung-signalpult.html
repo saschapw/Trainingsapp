@@ -467,6 +467,11 @@ const METRICS=[
   {id:"ef",label:"Efficiency Factor (Velo)",group:"recovery",dir:"up",agg:"rate",unit:"",source:"NP ÷ Ø HF je Fahrt",fixed:true},
   {id:"griff",label:"Griff-Symmetrie",group:"recovery",dir:"up",agg:"mean",unit:"%",source:"Tracking · Griffkraft LSI"},
   {id:"griffabs",label:"Griffkraft (Ø L/R)",group:"recovery",dir:"up",agg:"mean",unit:" kg",source:"Tracking · Griffkraft-Messung, Mittel links/rechts"},
+  {id:"cmjpb",label:"Sprung · % Bestwert",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"CMJ der Woche ÷ beste Woche bis dahin",fixed:true},
+  {id:"griffpb",label:"Griff · % Bestwert",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"Griffkraft der Woche ÷ beste Woche bis dahin",fixed:true},
+  {id:"sgpb",label:"Sprung − Griff (% Bestwert)",group:"recovery",dir:"neutral",agg:"mean",unit:" Pkt",source:"positiv = Sprung näher an deiner Bestleistung als Griff",fixed:true},
+  {id:"jumpside",label:"Sprung · Seite",group:"recovery",dir:"neutral",agg:"mean",unit:" %",source:"(rechts − links) ÷ stärkere Seite · + = rechts stärker, − = links stärker"},
+  {id:"griffside",label:"Griff · Seite",group:"recovery",dir:"neutral",agg:"mean",unit:" %",source:"(rechts − links) ÷ stärkere Seite · + = rechts stärker, − = links stärker"},
   {id:"cmjrel",label:"Sprung relativ",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"CMJ der Woche ÷ Ø der 6 Wochen davor",fixed:true},
   {id:"griffrel",label:"Griff relativ",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"Griffkraft der Woche ÷ Ø der 6 Wochen davor",fixed:true},
   {id:"sgdelta",label:"Sprung − Griff (relativ)",group:"recovery",dir:"neutral",agg:"mean",unit:" Pkt",source:"Sprung relativ minus Griff relativ",fixed:true},
@@ -541,9 +546,9 @@ function extract(wb){const P={};METRICS.forEach(m=>P[m.id]=[]);const push=(id,da
     else if(sp.indexOf("kick")>=0||sp.indexOf("box")>=0){push("kbv",r["Datum"],v);push("kbi",r["Datum"],i);}});
   if(wb.Sheets["Kraft-Sätze"])sheetRows(wb,"Kraftmessung").forEach(r=>{const l=num(r["Griff L (kg)"]),rr=num(r["Griff R (kg)"]);if(l>0&&rr>0&&num(r["Griff LSI %"])==null)push("griff",r["Datum"],Math.min(l,rr)/Math.max(l,rr)*100);});
   sheetRows(wb,"Griffkraft").forEach(r=>{let v=num(r["Griff LSI %"]);const l=num(r["Griff L (kg)"]),rr=num(r["Griff R (kg)"]);if(l>0&&rr>0)v=Math.min(l,rr)/Math.max(l,rr)*100;push("griff",r["Datum"],v);});
-  {const seen=new Set();["Kraftmessung","Griffkraft"].forEach(sh=>sheetRows(wb,sh).forEach(r=>{const l=num(r["Griff L (kg)"]),rr=num(r["Griff R (kg)"]);const d=toDate(r["Datum"]);if(!d||!(l>0)||!(rr>0))return;const k=d.toISOString().slice(0,10)+"|"+l+"|"+rr;if(seen.has(k))return;seen.add(k);push("griffabs",d,(l+rr)/2);}));}
+  {const seen=new Set();["Kraftmessung","Griffkraft"].forEach(sh=>sheetRows(wb,sh).forEach(r=>{const l=num(r["Griff L (kg)"]),rr=num(r["Griff R (kg)"]);const d=toDate(r["Datum"]);if(!d||!(l>0)||!(rr>0))return;const k=d.toISOString().slice(0,10)+"|"+l+"|"+rr;if(seen.has(k))return;seen.add(k);push("griffabs",d,(l+rr)/2);push("griffside",d,(rr-l)/Math.max(l,rr)*100);}));}
   {const byD={};sheetRows(wb,"Sprung").forEach(r=>{const d=toDate(r["Datum"]);const h=num(r["Höhe best (cm)"]);const b=String(r["Bein"]||"").toLowerCase();if(!d||h==null)return;const leg=b.indexOf("link")===0||b==="l"?"l":b.indexOf("recht")===0||b==="r"?"r":b.indexOf("beid")===0||b==="both"?"b":null;if(!leg)return;const k=d.toISOString().slice(0,10);const o=byD[k]=byD[k]||{d,l:null,r:null,b:null};o[leg]=Math.max(o[leg]||0,h);});
-   Object.keys(byD).forEach(k=>{const o=byD[k];if(o.l>0&&o.r>0)push("jump",o.d,Math.min(o.l,o.r)/Math.max(o.l,o.r)*100);if(o.b>0)push("cmj",o.d,o.b);});}
+   Object.keys(byD).forEach(k=>{const o=byD[k];if(o.l>0&&o.r>0){push("jump",o.d,Math.min(o.l,o.r)/Math.max(o.l,o.r)*100);push("jumpside",o.d,(o.r-o.l)/Math.max(o.l,o.r)*100);}if(o.b>0)push("cmj",o.d,o.b);});}
   sheetRows(wb,"Polar Training").forEach(r=>{if(String(r["Gruppe"]||"").toLowerCase()!=="velo")return;const load=num(r["Load"]),min=num(r["Dauer (min)"]),d=toDate(r["Datum"]);if(d&&load!=null){P.aerob.push({d,value:load});if(min!=null&&min>0)P.veloint.push({d,load,hours:min/60});}});
   const est=wb.Sheets["Sessions"]?extractEstSessions(wb):null;
   const polar=extractPolarSessions(wb);
@@ -657,7 +662,8 @@ function derivedSeries(series){
 /* Sprung ↔ Griff: beide relativ zur eigenen Basis (Ø der 6 Wochen davor mit Messung) → gleiche Skala */
 function relTo(list,n){const out=[];(list||[]).forEach((x,i)=>{const prev=list.slice(Math.max(0,i-n),i).filter(y=>y.value!=null);if(prev.length<2)return;const b=prev.reduce((a,y)=>a+y.value,0)/prev.length;if(b>0)out.push({wk:x.wk,value:x.value/b*100});});return out;}
 function diffSeries(a,b){const mb={};(b||[]).forEach(x=>mb[x.wk]=x.value);return (a||[]).filter(x=>mb[x.wk]!=null).map(x=>({wk:x.wk,value:x.value-mb[x.wk]}));}
-function relSeries(series){series.cmjrel=relTo(series.cmj,6);series.griffrel=relTo(series.griffabs,6);series.sgdelta=diffSeries(series.cmjrel,series.griffrel);series.lsidelta=diffSeries(series.jump,series.griff);}
+function pbOf(list){let best=null;const out=[];(list||[]).forEach(x=>{if(x.value==null)return;if(best==null||x.value>best)best=x.value;if(best>0)out.push({wk:x.wk,value:x.value/best*100});});return out;}
+function relSeries(series){series.cmjpb=pbOf(series.cmj);series.griffpb=pbOf(series.griffabs);series.sgpb=diffSeries(series.cmjpb,series.griffpb);series.cmjrel=relTo(series.cmj,6);series.griffrel=relTo(series.griffabs,6);series.sgdelta=diffSeries(series.cmjrel,series.griffrel);series.lsidelta=diffSeries(series.jump,series.griff);}
 function aggregateAll(P){const series={};METRICS.forEach(m=>{const byWk={};if(m.agg==="rate"){(P[m.id]||[]).forEach(p=>{const k=weekKey(p.d instanceof Date?p.d:new Date(p.d));(byWk[k]=byWk[k]||{L:0,H:0});byWk[k].L+=p.load;byWk[k].H+=p.hours;});series[m.id]=Object.keys(byWk).sort().map(k=>({wk:k,value:byWk[k].H>0?byWk[k].L/byWk[k].H:null})).filter(x=>x.value!=null);}else{const agg=settings.agg[m.id]||m.agg;(P[m.id]||[]).forEach(p=>{const dd=p.d instanceof Date?p.d:new Date(p.d);(byWk[weekKey(dd)]=byWk[weekKey(dd)]||[]).push(p.value);});series[m.id]=Object.keys(byWk).sort().map(k=>{const a=byWk[k];let v;if(agg==="sum")v=a.reduce((x,y)=>x+y,0);else if(agg==="last")v=a[a.length-1];else v=a.reduce((x,y)=>x+y,0)/a.length;return {wk:k,value:v};});}});return derivedSeries(series);}
 /* ===== AUSDAUER =====
    Volumen = Σ Cardio Load (Polar) der Woche
@@ -1370,7 +1376,7 @@ function applyTrainingWb(wb,fileName){const ex=extract(wb);const prev=(DATA&&DAT
   /* Zusammenführen: Eine Datei ersetzt nur die Kennzahlen, die sie selbst liefert (Polar ≠ Tracking). */
   METRICS.forEach(m=>{const fresh=(ex._points[m.id]||[]).map(p=>p.hours!=null?{d:p.d.toISOString(),load:p.load,hours:p.hours}:{d:p.d.toISOString(),value:p.value});const src={hrv:["Nightly Recharge"],ruhehf:["Nightly Recharge"],ans:["Nightly Recharge"],schlaf:["Nightly Recharge"],schlafd:["Nightly Recharge"],endvol:["Polar Training"],endhr:["Polar Training"],griff:["Kraftmessung","Griffkraft"],jump:["Kraftmessung","Sprung"],klv:["Klettern-Sessions","Sessions"],kli:["Klettern-Sessions","Sessions"],kbv:["Kickbox-Sessions","Sessions"],kbi:["Kickbox-Sessions","Sessions"],aerob:["Polar Training"],veloint:["Polar Training"],gewicht:["Gewicht"]}[m.id]||[];
     const owns=src.some(n=>!!wb.Sheets[n]);
-    if((m.id==="jump"||m.id==="cmj")&&fresh.length){const by={};(prev[m.id]||[]).forEach(p=>by[p.d.slice(0,10)]=p);fresh.forEach(p=>by[p.d.slice(0,10)]=p);pts[m.id]=Object.keys(by).sort().map(k=>by[k]);return;}
+    if((m.id==="jump"||m.id==="cmj"||m.id==="jumpside")&&fresh.length){const by={};(prev[m.id]||[]).forEach(p=>by[p.d.slice(0,10)]=p);fresh.forEach(p=>by[p.d.slice(0,10)]=p);pts[m.id]=Object.keys(by).sort().map(k=>by[k]);return;}
     pts[m.id]=(owns||fresh.length)?fresh:(prev[m.id]||[]);});
   const names=((DATA&&DATA.fileName)||"").split(" + ").filter(n=>n&&n!==fileName);names.push(fileName);
   const polar=ex.polar||((DATA&&DATA.polar)?DATA.polar:null);const power=ex.power||((DATA&&DATA.power)?DATA.power:null);const est=ex.est||((DATA&&DATA.est)?DATA.est:null);
@@ -1760,9 +1766,9 @@ function navOrder(){const sports=SPORT_ORDER.slice().sort((a,b)=>(settings.gesam
 const ERH_AREAS=[
   {m:"erh_herz",l:"Herz & Nerven",title:"Herz & Nervensystem",sub:"HRV, Ruhepuls, tiefster Puls, Atemfrequenz und Body Battery je Woche (Garmin; ältere Wochen Polar mit ANS-Charge)",ids:["hrv","ruhehf","hfmin","atem","bb","ans"]},
   {m:"erh_schlaf",l:"Schlaf",title:"Schlaf",sub:"Schlaf-Score, Schlafdauer und Anteil der Schlafphasen (Tief, REM, Leicht) je Woche",ids:["schlaf","schlafd","tiefp","remp","leichtp"]},
-  {m:"erh_sprung",l:"Sprung",title:"Sprung",sub:"Sprunghöhe (CMJ) und Seitenvergleich je Woche – neuromuskuläre Frische",ids:["cmj","jump"]},
-  {m:"erh_griff",l:"Griff",title:"Griff",sub:"Griffkraft absolut (Ø links/rechts) und Symmetrie (LSI) je Woche",ids:["griffabs","griff"]},
-  {m:"erh_sg",l:"Sprung ↔ Griff",title:"Sprung relativ zu Griff",sub:"Absolut: beide in % der eigenen Basis (Ø der 6 Wochen davor) – beide unter 100 % spricht eher für allgemeine Ermüdung, nur Griff tief für lokale Unterarm-Ermüdung, nur Sprung tief für müde Beine. Symmetrie: LSI beider Tests und ihre Differenz (positiv = Sprung symmetrischer als Griff).",ids:["cmjrel","griffrel","sgdelta","jump","griff","lsidelta"]},
+  {m:"erh_sprung",l:"Sprung",title:"Sprung",sub:"Sprunghöhe (CMJ) und Seitenvergleich je Woche – neuromuskuläre Frische",ids:["cmj","jump","jumpside"]},
+  {m:"erh_griff",l:"Griff",title:"Griff",sub:"Griffkraft absolut (Ø links/rechts) und Symmetrie (LSI) je Woche",ids:["griffabs","griff","griffside"]},
+  {m:"erh_sg",l:"Sprung ↔ Griff",title:"Sprung relativ zu Griff",sub:"Zentimeter und Kilo lassen sich nicht direkt vergleichen – deshalb beide in % deiner eigenen Bestleistung: wer näher an 100 % ist, liegt höher. Dazu in % der letzten 6 Wochen (Form gerade) und je Test, welche Seite stärker ist. Beide tief spricht eher für allgemeine Ermüdung, nur Griff tief für lokale Unterarm-Ermüdung, nur Sprung tief für müde Beine.",detail:"sg",ids:["cmj","griffabs","cmjpb","griffpb","sgpb","cmjrel","griffrel","sgdelta","jumpside","griffside","jump","griff","lsidelta"]},
   {m:"erh_kraft",l:"Kraft-Frische",title:"Kraft-Frische",sub:"RPE im Verhältnis zum geschätzten PR: e1RM aus Last, Wdh und RIR ÷ beste e1RM der 8 Wochen davor. Unter 100 % fühlt sich dieselbe Last schwerer an.",ids:["kraftfrisch"],detail:"kraft"},
   {m:"erh_gewicht",l:"Gewicht",title:"Körpergewicht",sub:"Wochenmittel aus dem Tracking – Referenzwiegungen (nüchtern, ohne Kleidung) zählen vor, wenn vorhanden",ids:["gewicht"]},
   {m:"erh_ef",l:"Velo-Effizienz",title:"Velo-Effizienz",sub:"Efficiency Factor (NP ÷ Ø HF) je Woche – steigt mit aerober Form, fällt bei Ermüdung",ids:["ef"]}];
@@ -1792,6 +1798,13 @@ function erhHead(title,sub,extra){return `<div class="viewhead"><div><h2>${esc(t
   <div class="ctrls">${extra||""}<div class="ctrl"><span class="cl">Schnitt über (Wochen)</span><select class="numsel" id="selAvg">${[3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${settings.avgWindow===n?"selected":""}>Ø ${n}</option>`).join("")}</select></div></div></div>`;}
 function erhWeekLoop(fn,after){const cur=weekKey(new Date());let h="",lastG=null;erhWeeks().forEach(wk=>{const rel=wk===cur?"current":"past";const g=rel==="current"?"Diese Woche":"Vergangene Wochen · bewerten";
     if(g!==lastG){h+=`<div class="grouplab">${g}</div>`;lastG=g;}h+=fn(wk,rel);if(rel==="current"&&after)h+=after;});return h;}
+function sgVerdict(wk){const S=(DATA&&DATA.series)||{};const at=id=>{const x=(S[id]||[]).find(y=>y.wk===wk);return x?x.value:null;};
+  const sp=at("cmjpb"),gp=at("griffpb"),js=at("jumpside"),gs=at("griffside");const parts=[];
+  if(sp!=null&&gp!=null){const d=sp-gp;parts.push(Math.abs(d)<2?`<b>Sprung und Griff gleich hoch</b> (${Math.round(sp)} % / ${Math.round(gp)} % deiner Bestleistung)`:`<b>${d>0?"Sprung":"Griff"} liegt höher</b>: Sprung ${Math.round(sp)} %, Griff ${Math.round(gp)} % deiner Bestleistung (${Math.abs(Math.round(d))} Punkte)`);}
+  else if(sp!=null||gp!=null)parts.push(`Diese Woche nur ${sp!=null?"Sprung":"Griff"} gemessen (${Math.round(sp!=null?sp:gp)} % Bestwert)`);
+  const side=(v,n)=>v==null?null:Math.abs(v)<3?`${n}: beide Seiten gleich`:`${n}: <b>${v>0?"rechts":"links"}</b> ${Math.abs(Math.round(v))} % stärker`;
+  const sd=[side(js,"Sprung"),side(gs,"Griff")].filter(Boolean);if(sd.length)parts.push(sd.join(" · "));
+  return parts.length?`<div class="kfdet"><div class="kfrow" style="display:block">${parts.join("<br>")}</div></div>`:"";}
 function renderErh(mode){const fk=focusKey();let h="";
   if(mode==="erh_lr"){
     h+=erhHead("Load : Recovery","Dein Wochenurteil – Werte einzeln bewerten und Tags wählen, daraus kommt der Vorschlag (blau). Wahl per Antippen.");
@@ -1809,8 +1822,8 @@ function renderErh(mode){const fk=focusKey();let h="";
     h+=erhWeekLoop((wk,rel)=>{const done=!!dimCfg(key,"all").done[wk];
       const rows=ms.map(m=>{const x=erhWeekVal(m,wk);const cls=x.d==null?"d-none":deltaClass(m,Math.round(x.d*10)/10);
         return `<div class="dimrow erhrow"><span class="dimlab">${esc(m.label)}</span><span class="erhv mono">${x.v!=null?fmtNum(x.v)+(m.unit||""):"–"}</span><span class="erhd mono ${cls}" title="Abweichung zum Ø der ${settings.avgWindow} Wochen davor">${x.d!=null?fmtDelta(x.d)+" zu Ø"+settings.avgWindow:""}</span></div>`;}).join("");
-      const det=A.detail==="kraft"&&DATA&&DATA.kraftFrische&&DATA.kraftFrische[wk]?`<div class="kfdet">${DATA.kraftFrische[wk].map(o=>`<div class="kfrow"><span>${esc(o.name)}</span><span class="mono">${Math.round(o.pct)} %e1RM · RPE ${fmtNum(o.rpe)} → <b>${Math.round(o.ratio)} %</b></span></div>`).join("")}</div>`:"";
-      return `<div class="wkcard ${rel}${done?" is-done":""}" data-wk="${wk}"><div class="wkhd"><span class="wn">Woche ${isoWeekNo(wk)}</span><span class="wr">${fmtRange(wk)}</span>${rel==="current"?'<span class="tag current">läuft</span>':'<span class="tag past">vergangen</span>'}${doneChk(key,"all",wk)}</div>${rows}${det}${cmtInput(key,"all",wk)}</div>`;},cards);
+      const det=A.detail==="sg"?sgVerdict(wk):A.detail==="kraft"&&DATA&&DATA.kraftFrische&&DATA.kraftFrische[wk]?`<div class="kfdet">${DATA.kraftFrische[wk].map(o=>`<div class="kfrow"><span>${esc(o.name)}</span><span class="mono">${Math.round(o.pct)} %e1RM · RPE ${fmtNum(o.rpe)} → <b>${Math.round(o.ratio)} %</b></span></div>`).join("")}</div>`:"";
+      return `<div class="wkcard ${rel}${done?" is-done":""}" data-wk="${wk}"><div class="wkhd"><span class="wn">Woche ${isoWeekNo(wk)}</span><span class="wr">${fmtRange(wk)}</span>${rel==="current"?'<span class="tag current">läuft</span>':'<span class="tag past">vergangen</span>'}${doneChk(key,"all",wk)}</div>${A.detail==="sg"?det+rows:rows+det}${cmtInput(key,"all",wk)}</div>`;},cards);
   }
   h+=`<footer class="legend"><b>Erholung je Bereich.</b> Wochenwert und Abweichung zum Schnitt der Wochen davor (Pfeilfarbe: besser / schlechter). Notiz und Häkchen „bewertet“ wie bei den Training-Aspekten.</footer>`;
   $("#erhView").innerHTML=h;}
