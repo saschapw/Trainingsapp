@@ -389,6 +389,10 @@ tr.excl td{opacity:.45}
     <label class="fhint" for="garDays" style="display:block;margin-top:8px">Beim ersten Laden zurück bis</label><select id="garDays" class="numsel"><option value="30">30 Tage</option><option value="60" selected>60 Tage</option><option value="120">120 Tage</option><option value="365">1 Jahr</option></select>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn" id="garRun">Garmin laden</button><button class="btn ghost" id="garForget">Schlüssel entfernen</button></div>
     <div class="fhint" id="garStatus" style="margin-top:6px"></div></div>
+  <div class="field" id="credField"><div class="flab">Zugänge in Datei sichern</div>
+    <div class="fhint">Speichert Garmin-Schlüssel, Apps-Script-URL und App-Geheimnis in einer Datei (<i>signalpult-zugaenge.json</i>), die du in Drive ablegst. Nach einer Neuinstallation einfach „Aus Datei laden“. Mit Passwort wird die Datei verschlüsselt (AES-256) – empfohlen, weil sie in der Cloud liegt.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn" id="credSave">In Datei sichern</button><button class="btn ghost" id="credLoad">Aus Datei laden</button></div>
+    <div class="fhint" id="credStatus" style="margin-top:6px"></div></div>
   <hr class="sep">
 
   <div class="field"><div class="flab">Phasen</div>
@@ -447,6 +451,7 @@ tr.excl td{opacity:.45}
 <input type="file" id="fileInput" accept=".xlsx,.xls,.json,application/json" class="hidden">
 <input type="file" id="importInput" accept=".json,.xlsx,application/json" class="hidden">
 <input type="file" id="strengthInput" accept=".json,application/json" class="hidden">
+<input type="file" id="credInput" accept=".json,application/json,text/plain" class="hidden">
 <input type="file" id="powerInput" accept=".csv,text/csv,text/plain" multiple class="hidden">
 
 <script>
@@ -639,7 +644,7 @@ function veloRideMatches(){ // Powermeter-Fahrt ↔ Polar-Einheit (gleicher Tag,
   const ps=((DATA&&DATA.polar&&DATA.polar.sessions)||[]).filter(s=>isVeloSport(s.sport)&&s.hr!=null);const out=[];
   allPower().forEach(p=>{const st=String(p.start||"");const day=st.slice(0,10);const tm=st.slice(11,16);const same=ps.filter(s=>s.d.slice(0,10)===day||toISODay(s.d)===day);
     let m=null;if(tm&&same.length){const mins=x=>{const a=String(x||"").split(":");return a.length<2?null:(+a[0])*60+(+a[1]);};const t0=mins(tm);
-      same.forEach(s=>{const t1=mins(s.t);if(t1!=null&&t0!=null&&Math.abs(t1-t0)<=30&&(!m||Math.abs(mins(m.t)-t0)>Math.abs(t1-t0)))m=s;});}
+      same.forEach(s=>{const t1=mins(s.t);if(t1!=null&&t0!=null&&Math.abs(t1-t0)<=(p.sync?60:30)&&(!m||Math.abs(mins(m.t)-t0)>Math.abs(t1-t0)))m=s;});}
     if(!m&&same.length===1)m=same[0];if(m)out.push({p,s:m});});
   return out;}
 function toISODay(iso){const d=new Date(iso);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
@@ -696,9 +701,27 @@ function normStart(p){let st=String(p.start||"").trim();if(/^\d{4}-\d{2}-\d{2}/.
   const m=String(p.source_file||"").match(/(\d{4}-\d{2}-\d{2})[_T ]?(\d{2})[:\-]?(\d{2})?/);if(m)return m[1]+"T"+m[2]+":"+(m[3]||"00");
   const d=toDate(st);if(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString();return z.slice(0,16);}return st;}
 let _apCache=null,_apKey="";
-function allPower(){const a=(DATA&&Array.isArray(DATA.power))?DATA.power:[];const key=a.length+"|"+POWER_LOCAL.length+"|"+(DATA&&DATA.uploadedAt);if(_apCache&&_apKey===key)return _apCache;
-  const by={};a.concat(POWER_LOCAL).forEach(p=>{if(!p)return;const q=Object.assign({},p,{start:normStart(p)});const k=q.source_file||q.start;if(!by[k])by[k]=q;});
-  _apCache=Object.values(by).filter(p=>/^\d{4}-\d{2}-\d{2}/.test(p.start)).sort((x,y)=>x.start<y.start?-1:1);_apKey=key;return _apCache;}
+function allPower(){const a=(DATA&&Array.isArray(DATA.power))?DATA.power:[];const sy=(DATA&&Array.isArray(DATA.powerSync))?DATA.powerSync:[];
+  const key=a.length+"|"+sy.length+"|"+POWER_LOCAL.length+"|"+(DATA&&DATA.uploadedAt);if(_apCache&&_apKey===key)return _apCache;
+  /* Reihenfolge = Vorrang: Einzeldateien (genaue kJ) vor Sync-Zeilen; gleiche Fahrt = Start ±15 min */
+  const by={};a.concat(POWER_LOCAL,sy).forEach(p=>{if(!p)return;const q=Object.assign({},p,{start:normStart(p)});const k=q.source_file||q.start;if(!by[k])by[k]=q;});
+  const mins=st=>{const d=new Date(st);return isNaN(d)?null:d.getTime()/6e4;};const kept=[];
+  Object.values(by).filter(p=>/^\d{4}-\d{2}-\d{2}/.test(p.start)).forEach(p=>{const m=mins(p.start);if(m!=null&&kept.some(k=>Math.abs(mins(k.start)-m)<=15))return;kept.push(p);});
+  _apCache=kept.sort((x,y)=>x.start<y.start?-1:1);_apKey=key;return _apCache;}
+/* Feste Sync-Datei der Power-App: datum,benutzer,modus,ziel,dauer_min,avg_w,np_w,peak_w,ftp_est,tss
+   datum = Ende der Einheit (UTC) → Start = Ende − Dauer, in Ortszeit */
+function consumePowerSync(wb,name){const ws=wb.Sheets[wb.SheetNames[0]];if(!ws)throw new Error("Sync-Datei ist leer.");
+  const rows=XLSX.utils.sheet_to_json(ws,{defval:"",raw:true});if(!rows.length)return "Powermeter-Sync-Datei: noch keine Einheit";
+  const k0=Object.keys(rows[0]).map(x=>x.toLowerCase());if(!k0.includes("np_w")&&!k0.includes("avg_w"))throw new Error("Das ist keine Sync-Datei der Power-App (Spalten avg_w/np_w fehlen).");
+  const g=(r,n)=>{const k=Object.keys(r).find(x=>x.toLowerCase()===n);return k?r[k]:"";};const loc=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  const out=[];rows.forEach(r=>{const raw=g(r,"datum");const end=raw instanceof Date?raw:new Date(String(raw));if(isNaN(end))return;const dur=num(g(r,"dauer_min"));const avg=num(g(r,"avg_w")),np=num(g(r,"np_w")),tss=num(g(r,"tss"));
+    const st=new Date(end.getTime()-(dur||0)*6e4);const h=dur?dur/60:null;
+    out.push({source_file:"sync:"+end.toISOString(),start:loc(st),end:loc(end),sync:true,user:String(g(r,"benutzer")||""),mode:String(g(r,"modus")||""),target:String(g(r,"ziel")||""),
+      moving_s:dur!=null?dur*60:null,avg_power_w:avg,np_w:np,max_power_w:num(g(r,"peak_w")),tss,ftp_est:num(g(r,"ftp_est")),
+      work_kj:avg!=null&&dur?Math.round(avg*dur*60/100)/10:null,intensity_factor:tss!=null&&h?Math.round(Math.sqrt(tss/(h*100))*1000)/1000:null});});
+  if(!DATA){DATA={series:{},_points:{},fileName:"Powermeter",uploadedAt:Date.now(),strength:null,polar:null,power:null,est:null};METRICS.forEach(m=>DATA._points[m.id]=[]);}
+  DATA.powerSync=out;DATA.uploadedAt=Date.now();_apCache=null;refreshSeries();saveData();render();
+  return `Powermeter-Sync-Datei gelesen: ${out.length} Einheit${out.length===1?"":"en"}`+(out.length?`, letzte ${out[out.length-1].end.slice(8,10)}.${out[out.length-1].end.slice(5,7)}.`:"");}
 /* Power-App-CSV (# Kopf + 1-Hz-Samples t_s,power_w,cadence_rpm,zone,target_zone,paused) – gleiche Rechnung wie im Apps Script */
 function parsePowerCsv(text,filename){const lines=String(text).split(/\r?\n/);const meta={};let start=-1,cols=null;
   for(let i=0;i<lines.length;i++){const ln=lines[i];if(ln.charAt(0)==="#"){const m=ln.replace(/^#\s*/,"");const c=m.indexOf(":");if(c>0)meta[m.slice(0,c).trim()]=m.slice(c+1).trim();}
@@ -763,7 +786,7 @@ function renderPowerCompare(){const all=allPower();const imp=`<div class="row wr
     <div class="dimrow gesrow ausrow"><span class="dimlab">Last</span><span class="ausvals">Cardio Load ÷ TSS Ø <b>${f2(mean(lrs))}</b></span></div></div>`;
   return `<div class="grouplab">Powermeter ↔ Polar · je Fahrt</div>${imp}${sum}
     <div class="wkcard past"><div class="auswrap"><table class="austab"><thead><tr><th>Fahrt</th><th class="n">NP</th><th class="n">Ø HF</th><th class="n">EF</th><th class="n">TSS</th><th class="n">Load</th><th class="n">Load÷TSS</th><th class="n">kJ</th><th class="n">kcal</th><th class="n">kcal Δ</th><th class="n">min</th></tr></thead><tbody>${rides.map(rowHtml).join("")}</tbody></table></div></div>
-    <p class="datmeta"><b>EF</b> = NP ÷ Ø HF (Polar): steigt bei gleicher Belastung, wenn die aerobe Fitness besser wird – an Hitze-, Müdigkeits- oder Krankheitstagen sinkt er. <b>kcal Δ</b> = Polar-Kalorien gegenüber dem aus der Arbeit gerechneten Verbrauch (kJ ÷ 4,184 ÷ 24 % Wirkungsgrad ≈ kJ). Liegt Polar dauerhaft deutlich darüber oder darunter, stimmen meist HFmax/VO₂max-Angaben in Polar Flow nicht. <b>Load÷TSS</b>: wie die herzfrequenzbasierte Polar-Last die Wattlast abbildet – steigt der Wert bei gleicher TSS, war die Fahrt für den Körper teurer. <b>min</b> = bewegte Zeit laut Powermeter (in Klammern: Polar länger/kürzer). Zuordnung: gleicher Tag, Startzeit ±30 min.</p>`;}
+    <p class="datmeta"><b>EF</b> = NP ÷ Ø HF (Polar): steigt bei gleicher Belastung, wenn die aerobe Fitness besser wird – an Hitze-, Müdigkeits- oder Krankheitstagen sinkt er. <b>kcal Δ</b> = Polar-Kalorien gegenüber dem aus der Arbeit gerechneten Verbrauch (kJ ÷ 4,184 ÷ 24 % Wirkungsgrad ≈ kJ). Liegt Polar dauerhaft deutlich darüber oder darunter, stimmen meist HFmax/VO₂max-Angaben in Polar Flow nicht. <b>Load÷TSS</b>: wie die herzfrequenzbasierte Polar-Last die Wattlast abbildet – steigt der Wert bei gleicher TSS, war die Fahrt für den Körper teurer. <b>min</b> = bewegte Zeit laut Powermeter (in Klammern: Polar länger/kürzer). Zuordnung: gleicher Tag, Startzeit ±30 min (Einheiten aus der Sync-Datei ±60 min, weil dort nur das Ende steht; kJ dort aus Ø Watt × Dauer).</p>`;}
 function renderPowerSection(){const by=powerWeeks();const weeks=Object.keys(by).sort().reverse().slice(0,16);if(!weeks.length)return renderPowerCompare();
   const cur=weekKey(new Date());
   return renderPowerCompare()+`<div class="grouplab">Velo-Leistung (Powermeter) je Woche</div><div class="wkcard past"><div class="auswrap"><table class="austab"><thead><tr><th>Woche</th><th class="n">TSS</th><th class="n">NP</th><th class="n">IF</th><th class="n">Arbeit</th><th class="n">Ø W</th><th class="n">Einh.</th><th class="n">Zeit</th></tr></thead><tbody>
@@ -1378,7 +1401,7 @@ function applyTrainingWb(wb,fileName){const ex=extract(wb);const prev=(DATA&&DAT
     pts[m.id]=(owns||fresh.length)?fresh:(prev[m.id]||[]);});
   const names=((DATA&&DATA.fileName)||"").split(" + ").filter(n=>n&&n!==fileName);names.push(fileName);
   const polar=ex.polar||((DATA&&DATA.polar)?DATA.polar:null);const power=ex.power||((DATA&&DATA.power)?DATA.power:null);const est=ex.est||((DATA&&DATA.est)?DATA.est:null);
-  DATA={series:{},_points:pts,fileName:names.join(" + "),uploadedAt:Date.now(),strength:(DATA&&DATA.strength)?DATA.strength:null,polar,power,est};
+  DATA={series:{},_points:pts,fileName:names.join(" + "),uploadedAt:Date.now(),strength:(DATA&&DATA.strength)?DATA.strength:null,polar,power,est,powerSync:(DATA&&DATA.powerSync)||null};
   if(wb.Sheets["Kraft-Sätze"]){const st=strengthFromTracking(wb);if(st.strLog.length)applyStrengthState(st,fileName);}
   if(wb.Sheets["Ziele-Notizen"])LAST_NOTE_STATS=applyTrackingNotes(wb);
   refreshSeries();saveData();}
@@ -2315,6 +2338,30 @@ function wireGarmin(){const k=document.getElementById("garKey");if(!k)return;k.v
   document.getElementById("garForget").addEventListener("click",()=>{if(!confirm("Garmin-Schlüssel von diesem Gerät entfernen? Geladene Nächte bleiben."))return;k.value="";try{localStorage.removeItem("signalpult.garminKey");localStorage.removeItem("signalpult.garminTok");}catch(_){}garStatusIdle();});
   garStatusIdle();
   if(gKey()&&Date.now()-(GARMIN.lastSync||0)>2*3600e3)setTimeout(()=>garminSync({quiet:true}),1500);}
+/* ---- Zugänge (Garmin-Schlüssel, Apps-Script-URL + Geheimnis) als Datei – optional verschlüsselt ---- */
+const CRED_KEYS={garminKey:"signalpult.garminKey",gasUrl:"signalpult.gasUrl",gasKey:"signalpult.gasKey"};
+const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function credKey(pw,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);}
+function credStatus(t){const el=document.getElementById("credStatus");if(el)el.textContent=t;}
+async function credSave(){const v={};Object.keys(CRED_KEYS).forEach(k=>{try{const x=localStorage.getItem(CRED_KEYS[k]);if(x)v[k]=x;}catch(_){}});
+  if(!Object.keys(v).length){credStatus("Noch keine Zugänge eingetragen.");return;}
+  const pw=prompt("Passwort für die Datei (leer lassen = unverschlüsselt):","");if(pw===null)return;
+  let out={app:"Signalpult",kind:"zugaenge",schema:1,savedAt:new Date().toISOString()};
+  if(pw){if(!(window.crypto&&crypto.subtle)){credStatus("Verschlüsseln geht hier nicht – bitte ohne Passwort oder in der App.");return;}
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await credKey(pw,salt);
+    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(v)));out.enc={alg:"AES-GCM/PBKDF2-SHA256",iter:250000,salt:b64e(salt),iv:b64e(iv),data:b64e(ct)};}
+  else out.values=v;
+  downloadBlob(JSON.stringify(out,null,2),"signalpult-zugaenge.json","application/json");credStatus(`${Object.keys(v).length} Zugang/Zugänge gesichert${pw?" (verschlüsselt)":""} – Datei in Drive ablegen.`);}
+async function credLoadFile(f){try{const j=JSON.parse(await f.text());if(!j||j.kind!=="zugaenge")throw new Error("Das ist keine Zugänge-Datei der Planung.");let v=j.values;
+    if(j.enc){const pw=prompt("Passwort der Zugänge-Datei:","");if(pw===null)return;try{const key=await credKey(pw,b64d(j.enc.salt));v=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(j.enc.iv)},key,b64d(j.enc.data))));}catch(_){throw new Error("Passwort falsch.");}}
+    let n=0;Object.keys(CRED_KEYS).forEach(k=>{if(v&&v[k]){try{localStorage.setItem(CRED_KEYS[k],v[k]);n++;}catch(_){}}});try{localStorage.removeItem("signalpult.garminTok");}catch(_){}
+    const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||"";};set("garKey",v.garminKey);set("gasUrl",v.gasUrl);set("gasKey",v.gasKey);
+    gasStatusIdle();garStatusIdle();credStatus(`${n} Zugang/Zugänge geladen.`);if(gKey())garminSync({full:!Object.keys(GARMIN.nights).length});
+  }catch(e){credStatus("Fehler: "+(e.message||e));}}
+document.getElementById("credSave").addEventListener("click",()=>credSave());
+document.getElementById("credLoad").addEventListener("click",()=>document.getElementById("credInput").click());
+document.getElementById("credInput").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)credLoadFile(f);});
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest('[data-act="powerImport"]');if(t){e.preventDefault();document.getElementById("powerInput").click();}});
 document.getElementById("powerInput").addEventListener("change",e=>{const fs=[...(e.target.files||[])];e.target.value="";if(fs.length)importPowerFiles(fs);});
 /* ---- Planung ↔ Planungsmappe ---- */
@@ -2322,7 +2369,8 @@ const PLAN_SHEETS=["Übersicht","Gesamt","Ziele","Klettern","Velo","Kickbox","Kr
 const PLAN_LINK={
   key:"planung", ownFirst:true, saveDelay:4000,
   slots:[{id:"mappe",label:"Planungsmappe",write:true,suggest:"planungsmappe.xlsx",help:"Gemeinsame Datei aller drei Apps. Die Planung schreibt Plan, Phasen, Texte und Auswertung hinein und liest Tracking-Daten und Ziel-Notizen daraus."},
-         {id:"polar",label:"Trainingsdatei (Apps Script)",write:false,help:"training-daten.json bzw. polar-all.json aus deinem Apps Script: Recovery (Nightly Recharge, Schlaf), Polar-Trainings, Sprung und Velo-Leistung — alles aus dieser einen Datei. Wird beim Öffnen neu gelesen, sobald sie sich geändert hat."}],
+         {id:"polar",label:"Trainingsdatei (Apps Script)",write:false,help:"training-daten.json bzw. polar-all.json aus deinem Apps Script: Recovery (Nightly Recharge, Schlaf), Polar-Trainings, Sprung und Velo-Leistung — alles aus dieser einen Datei. Wird beim Öffnen neu gelesen, sobald sie sich geändert hat."},
+         {id:"power",label:"Powermeter-Sync-Datei",write:false,help:"Die feste Sync-Datei deiner Power-App (z. B. trainingslog.csv in Drive): eine Zeile je Einheit mit Ø, NP, Spitze und TSS. Wird beim Öffnen neu gelesen, sobald die Power-App eine Einheit angehängt hat."}],
   ownSheets:()=>{try{const n=buildMappeWb().SheetNames;return Array.from(new Set(PLAN_SHEETS.concat(n)));}catch(e){return PLAN_SHEETS;}},
   buildOwn:()=>buildMappeWb(),
   readsSheets:()=>["Sessions","Kraft-Sätze","Kraft-Katalog","Kraft-Einträge","Kraftmessung","Sprung","Gewicht","Griffkraft","Ziele-Notizen"],
@@ -2330,7 +2378,7 @@ const PLAN_LINK={
   consume:wb=>{const sn=wb.SheetNames;if(!["Sessions","Kraft-Sätze","Kraftmessung","Sprung","Ziele-Notizen"].some(n=>sn.includes(n)))return "";
     LAST_NOTE_STATS=null;applyTrainingWb(wb,"Planungsmappe");const ns=LAST_NOTE_STATS;render();
     return "Tracking-Daten übernommen"+(ns&&(ns.taken||ns.conflict)?` · ${ns.taken} Notiz(en)`+(ns.conflict?`, ${ns.conflict} angehängt`:""):"");},
-  consumeInput:(slot,wb,name)=>{if(slot!=="polar")return "";if(wb.__json!==undefined){const tw=anyJsonToWb(wb.__json);if(!tw)throw new Error("Diese Datei ist weder die Trainingsdatei noch ein Polar-Export.");wb=tw;}
+  consumeInput:(slot,wb,name)=>{if(slot==="power")return consumePowerSync(wb,name);if(slot!=="polar")return "";if(wb.__json!==undefined){const tw=anyJsonToWb(wb.__json);if(!tw)throw new Error("Diese Datei ist weder die Trainingsdatei noch ein Polar-Export.");wb=tw;}
     applyTrainingWb(wb,name);render();const parts=[];const P=DATA&&DATA._points||{};
     if(polarSessions().length)parts.push(polarSessions().length+" Trainings");if((P.hrv||[]).length)parts.push((P.hrv||[]).length+" Nächte");if((P.jump||[]).length)parts.push("Sprung");if(DATA&&DATA.power&&DATA.power.length)parts.push(DATA.power.length+" Velo-Leistung");
     return "Trainingsdatei gelesen: "+parts.join(", ");},
