@@ -467,15 +467,10 @@ const METRICS=[
   {id:"ef",label:"Efficiency Factor (Velo)",group:"recovery",dir:"up",agg:"rate",unit:"",source:"NP ÷ Ø HF je Fahrt",fixed:true},
   {id:"griff",label:"Griff-Symmetrie",group:"recovery",dir:"up",agg:"mean",unit:"%",source:"Tracking · Griffkraft LSI"},
   {id:"griffabs",label:"Griffkraft (Ø L/R)",group:"recovery",dir:"up",agg:"mean",unit:" kg",source:"Tracking · Griffkraft-Messung, Mittel links/rechts"},
-  {id:"cmjpb",label:"Sprung · % Bestwert",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"CMJ der Woche ÷ beste Woche bis dahin",fixed:true},
-  {id:"griffpb",label:"Griff · % Bestwert",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"Griffkraft der Woche ÷ beste Woche bis dahin",fixed:true},
-  {id:"sgpb",label:"Sprung − Griff (% Bestwert)",group:"recovery",dir:"neutral",agg:"mean",unit:" Pkt",source:"positiv = Sprung näher an deiner Bestleistung als Griff",fixed:true},
+  {id:"absratio",label:"Verhältnis absolut Sprung : Griff",group:"recovery",dir:"neutral",agg:"mean",unit:"",source:"Sprung ÷ Griff, beide in % der eigenen Bestleistung (cm und kg sind sonst nicht vergleichbar)",fixed:true,ratio:true},
+  {id:"symratio",label:"Verhältnis Symmetrie Sprung : Griff",group:"recovery",dir:"neutral",agg:"mean",unit:"",source:"Sprung-LSI ÷ Griff-LSI",fixed:true,ratio:true},
   {id:"jumpside",label:"Sprung · Seite",group:"recovery",dir:"neutral",agg:"mean",unit:" %",source:"(rechts − links) ÷ stärkere Seite · + = rechts stärker, − = links stärker"},
   {id:"griffside",label:"Griff · Seite",group:"recovery",dir:"neutral",agg:"mean",unit:" %",source:"(rechts − links) ÷ stärkere Seite · + = rechts stärker, − = links stärker"},
-  {id:"cmjrel",label:"Sprung relativ",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"CMJ der Woche ÷ Ø der 6 Wochen davor",fixed:true},
-  {id:"griffrel",label:"Griff relativ",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"Griffkraft der Woche ÷ Ø der 6 Wochen davor",fixed:true},
-  {id:"sgdelta",label:"Sprung − Griff (relativ)",group:"recovery",dir:"neutral",agg:"mean",unit:" Pkt",source:"Sprung relativ minus Griff relativ",fixed:true},
-  {id:"lsidelta",label:"Symmetrie Sprung − Griff",group:"recovery",dir:"neutral",agg:"mean",unit:" Pkt",source:"Sprung-LSI minus Griff-LSI",fixed:true},
   {id:"jump",label:"Sprung-Symmetrie",group:"recovery",dir:"up",agg:"mean",unit:"%",source:"Tracking · Sprung LSI"},
   {id:"kraftfrisch",label:"Kraft-Frische",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"Tracking · Kraft: e1RM aus Last + Wdh + RIR ÷ beste e1RM der 8 Wochen davor"},
   {id:"gewicht",label:"Körpergewicht",group:"recovery",dir:"neutral",agg:"mean",unit:" kg",source:"Tracking · Gewicht (Wochenmittel)"},
@@ -663,7 +658,10 @@ function derivedSeries(series){
 function relTo(list,n){const out=[];(list||[]).forEach((x,i)=>{const prev=list.slice(Math.max(0,i-n),i).filter(y=>y.value!=null);if(prev.length<2)return;const b=prev.reduce((a,y)=>a+y.value,0)/prev.length;if(b>0)out.push({wk:x.wk,value:x.value/b*100});});return out;}
 function diffSeries(a,b){const mb={};(b||[]).forEach(x=>mb[x.wk]=x.value);return (a||[]).filter(x=>mb[x.wk]!=null).map(x=>({wk:x.wk,value:x.value-mb[x.wk]}));}
 function pbOf(list){let best=null;const out=[];(list||[]).forEach(x=>{if(x.value==null)return;if(best==null||x.value>best)best=x.value;if(best>0)out.push({wk:x.wk,value:x.value/best*100});});return out;}
-function relSeries(series){series.cmjpb=pbOf(series.cmj);series.griffpb=pbOf(series.griffabs);series.sgpb=diffSeries(series.cmjpb,series.griffpb);series.cmjrel=relTo(series.cmj,6);series.griffrel=relTo(series.griffabs,6);series.sgdelta=diffSeries(series.cmjrel,series.griffrel);series.lsidelta=diffSeries(series.jump,series.griff);}
+function ratioSeries(a,b){const mb={};(b||[]).forEach(x=>mb[x.wk]=x.value);return (a||[]).filter(x=>mb[x.wk]>0).map(x=>({wk:x.wk,value:x.value/mb[x.wk]}));}
+function relSeries(series){series.absratio=ratioSeries(pbOf(series.cmj),pbOf(series.griffabs));series.symratio=ratioSeries(series.jump,series.griff);}
+/* Verhältnis lesbar: 1.06 · zugunsten Sprung */
+function fmtRatio(v){if(v==null||!isFinite(v))return "–";const t=v>1.02?"zugunsten Sprung":v<0.98?"zugunsten Griff":"ausgeglichen";return v.toFixed(2)+" · "+t;}
 function aggregateAll(P){const series={};METRICS.forEach(m=>{const byWk={};if(m.agg==="rate"){(P[m.id]||[]).forEach(p=>{const k=weekKey(p.d instanceof Date?p.d:new Date(p.d));(byWk[k]=byWk[k]||{L:0,H:0});byWk[k].L+=p.load;byWk[k].H+=p.hours;});series[m.id]=Object.keys(byWk).sort().map(k=>({wk:k,value:byWk[k].H>0?byWk[k].L/byWk[k].H:null})).filter(x=>x.value!=null);}else{const agg=settings.agg[m.id]||m.agg;(P[m.id]||[]).forEach(p=>{const dd=p.d instanceof Date?p.d:new Date(p.d);(byWk[weekKey(dd)]=byWk[weekKey(dd)]||[]).push(p.value);});series[m.id]=Object.keys(byWk).sort().map(k=>{const a=byWk[k];let v;if(agg==="sum")v=a.reduce((x,y)=>x+y,0);else if(agg==="last")v=a[a.length-1];else v=a.reduce((x,y)=>x+y,0)/a.length;return {wk:k,value:v};});}});return derivedSeries(series);}
 /* ===== AUSDAUER =====
    Volumen = Σ Cardio Load (Polar) der Woche
@@ -1768,7 +1766,7 @@ const ERH_AREAS=[
   {m:"erh_schlaf",l:"Schlaf",title:"Schlaf",sub:"Schlaf-Score, Schlafdauer und Anteil der Schlafphasen (Tief, REM, Leicht) je Woche",ids:["schlaf","schlafd","tiefp","remp","leichtp"]},
   {m:"erh_sprung",l:"Sprung",title:"Sprung",sub:"Sprunghöhe (CMJ) und Seitenvergleich je Woche – neuromuskuläre Frische",ids:["cmj","jump","jumpside"]},
   {m:"erh_griff",l:"Griff",title:"Griff",sub:"Griffkraft absolut (Ø links/rechts) und Symmetrie (LSI) je Woche",ids:["griffabs","griff","griffside"]},
-  {m:"erh_sg",l:"Sprung ↔ Griff",title:"Sprung relativ zu Griff",sub:"Zentimeter und Kilo lassen sich nicht direkt vergleichen – deshalb beide in % deiner eigenen Bestleistung: wer näher an 100 % ist, liegt höher. Dazu in % der letzten 6 Wochen (Form gerade) und je Test, welche Seite stärker ist. Beide tief spricht eher für allgemeine Ermüdung, nur Griff tief für lokale Unterarm-Ermüdung, nur Sprung tief für müde Beine.",detail:"sg",ids:["cmj","griffabs","cmjpb","griffpb","sgpb","cmjrel","griffrel","sgdelta","jumpside","griffside","jump","griff","lsidelta"]},
+  {m:"erh_sg",l:"Sprung ↔ Griff",title:"Sprung ↔ Griff",sub:"Absolutwerte und Symmetrie beider Tests, dazu je ein Verhältnis Sprung : Griff. Über 1 = zugunsten Sprung, unter 1 = zugunsten Griff. Das absolute Verhältnis vergleicht beide in % deiner eigenen Bestleistung, weil cm und kg sonst nicht vergleichbar sind.",ids:["cmj","jump","griffabs","griff","symratio","absratio"]},
   {m:"erh_kraft",l:"Kraft-Frische",title:"Kraft-Frische",sub:"RPE im Verhältnis zum geschätzten PR: e1RM aus Last, Wdh und RIR ÷ beste e1RM der 8 Wochen davor. Unter 100 % fühlt sich dieselbe Last schwerer an.",ids:["kraftfrisch"],detail:"kraft"},
   {m:"erh_gewicht",l:"Gewicht",title:"Körpergewicht",sub:"Wochenmittel aus dem Tracking – Referenzwiegungen (nüchtern, ohne Kleidung) zählen vor, wenn vorhanden",ids:["gewicht"]},
   {m:"erh_ef",l:"Velo-Effizienz",title:"Velo-Effizienz",sub:"Efficiency Factor (NP ÷ Ø HF) je Woche – steigt mit aerober Form, fällt bei Ermüdung",ids:["ef"]}];
@@ -1821,7 +1819,7 @@ function renderErh(mode){const fk=focusKey();let h="";
     const cards=`<div class="grouplab">Verlauf &amp; Abweichung (Fokuswoche ${isoWeekNo(fk)})</div><div class="cardgrid">${ms.map(m=>sigCard(m,fk)).join("")}</div>`;
     h+=erhWeekLoop((wk,rel)=>{const done=!!dimCfg(key,"all").done[wk];
       const rows=ms.map(m=>{const x=erhWeekVal(m,wk);const cls=x.d==null?"d-none":deltaClass(m,Math.round(x.d*10)/10);
-        return `<div class="dimrow erhrow"><span class="dimlab">${esc(m.label)}</span><span class="erhv mono">${x.v!=null?fmtNum(x.v)+(m.unit||""):"–"}</span><span class="erhd mono ${cls}" title="Abweichung zum Ø der ${settings.avgWindow} Wochen davor">${x.d!=null?fmtDelta(x.d)+" zu Ø"+settings.avgWindow:""}</span></div>`;}).join("");
+        return `<div class="dimrow erhrow"><span class="dimlab">${esc(m.label)}</span><span class="erhv mono">${m.ratio?fmtRatio(x.v):x.v!=null?fmtNum(x.v)+(m.unit||""):"–"}</span><span class="erhd mono ${cls}" title="Abweichung zum Ø der ${settings.avgWindow} Wochen davor">${x.d!=null?fmtDelta(x.d)+" zu Ø"+settings.avgWindow:""}</span></div>`;}).join("");
       const det=A.detail==="sg"?sgVerdict(wk):A.detail==="kraft"&&DATA&&DATA.kraftFrische&&DATA.kraftFrische[wk]?`<div class="kfdet">${DATA.kraftFrische[wk].map(o=>`<div class="kfrow"><span>${esc(o.name)}</span><span class="mono">${Math.round(o.pct)} %e1RM · RPE ${fmtNum(o.rpe)} → <b>${Math.round(o.ratio)} %</b></span></div>`).join("")}</div>`:"";
       return `<div class="wkcard ${rel}${done?" is-done":""}" data-wk="${wk}"><div class="wkhd"><span class="wn">Woche ${isoWeekNo(wk)}</span><span class="wr">${fmtRange(wk)}</span>${rel==="current"?'<span class="tag current">läuft</span>':'<span class="tag past">vergangen</span>'}${doneChk(key,"all",wk)}</div>${A.detail==="sg"?det+rows:rows+det}${cmtInput(key,"all",wk)}</div>`;},cards);
   }
