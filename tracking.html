@@ -102,6 +102,14 @@ input[type=number]{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .seg button:last-child{border-right:0}
 .seg button[aria-pressed="true"]{background:var(--recovery-soft);color:var(--recovery)}
 
+/* Rückblick (Notizen & Reflexion gebündelt) */
+.rvq{margin-top:12px}.rvq h4{margin:0 0 6px;font-size:13.5px;color:var(--ink)}
+.rva{display:grid;grid-template-columns:58px 1fr;gap:2px 8px;font-size:13.5px;line-height:1.4;padding:4px 0;border-top:1px dashed var(--line)}
+.rva .d{color:var(--muted);font-size:12px;padding-top:1px}.rva .tx{white-space:pre-wrap}
+.rvthemes{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}.rvthemes span{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--focus-bg);color:var(--ink)}
+.rvstats{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:2px 0 4px}
+.rvconc{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--recovery-soft)}
+.rvconc .lab{font-weight:700;font-size:13px;color:var(--recovery);margin-bottom:4px}
 /* Listen */
 .list{border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden}
 .li{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}
@@ -349,7 +357,7 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
    ZUSTAND
    ===================================================================== */
 function emptyState(){return {
-  sessions:[], str:[], strExercises:[], strMaterials:[], strLocations:[], measures:[], jumps:[], weight:[], weekChecks:[], planNotes:[], gripTrain:[],
+  sessions:[], sessReviews:[], str:[], strExercises:[], strMaterials:[], strLocations:[], measures:[], jumps:[], weight:[], weekChecks:[], planNotes:[], gripTrain:[],
   settings:{reflection:{climb:[],kick:[],other:[]},focusTags:{climb:[],kick:[],other:[]},defaultBodyweight:null,weekCats:{},gripPresets:[]},
   meta:{dirty:false,lastSaved:null,fileStamp:null}};}
 function normState(x){const e=emptyState();const raw=(x&&x.settings)||{};x=Object.assign(e,x||{});x.settings=Object.assign(emptyState().settings,raw);
@@ -479,6 +487,8 @@ function buildWorkbook(){
     S.sessions.slice().sort(asc).map(s=>{const e=s.noHr?s.est:null;return [s.date,sportLabel(s.sport),B(s.intensity),B(s.volume),(s.focusTags||[]).join("; "),s.focusNote||"",s.id,s.noHr?"ja":"",s.noHr&&s.estDurOwn?s.estDurOwn:"",e&&e.min!=null?e.min:"",e&&e.hr!=null?e.hr:"",e&&e.cl!=null?e.cl:"",e?e.code:"",e?`${e.n} Einheiten ${e.from}–${e.to} (${e.basis})`:""];}),[12,12,11,10,28,36,16,10,12,12,11,12,18,36]),"Sessions");
   const tech=[];S.sessions.slice().sort(asc).forEach(s=>(s.technique||[]).forEach(t=>tech.push([s.date,sportLabel(s.sport),t.q||"",t.a||"",t.qid||"",s.id])));
   XLSX.utils.book_append_sheet(wb,makeSheet(["Datum","Sportart","Frage","Antwort","Frage-ID","Session-ID"],tech,[12,12,40,50,14,16]),"Technik-Reflexion");
+  XLSX.utils.book_append_sheet(wb,makeSheet(["Sportart","Zeitraum-Art","Zeitraum","Bezeichnung","Daraus für das Training","Aktualisiert","ID"],
+    (S.sessReviews||[]).slice().sort((a,b)=>(a.sp+a.per+a.k)<(b.sp+b.per+b.k)?-1:1).map(r=>[sportLabel(r.sp),({week:"Woche",month:"Monat",quarter:"Quartal",all:"Alles"})[r.per]||r.per,r.k,revLabel(r.per,r.k),r.text,r.updated||"",r.id]),[12,12,12,24,60,12,14]),"Session-Rückblick");
 
   XLSX.utils.book_append_sheet(wb,makeSheet(["Eintrag-ID","Datum","Anzahl Sessions","Trainingsort","Körpergewicht (kg)","Notiz","Tonnage (kg)","Ø Last (kg)"],
     S.str.slice().sort(asc).map(w=>{const v=strEntryVol_(w);return [w.id,w.date,B(w.n),w.location||"",B(w.bw),w.note||"",v.vol!=null?Math.round(v.vol):"",B(v.inten)];}),[16,12,14,16,16,30,12,11],["Tonnage (kg)","Ø Last (kg)"]),"Kraft-Einträge");
@@ -519,7 +529,7 @@ const workbookBytes=()=>XLSX.write(buildWorkbook(),{bookType:"xlsx",type:"array"
 
 /* neue Blattnamen bevorzugen; alte nur, wenn sie wirklich von der Tracking-App stammen (Spalte vorhanden) */
 function trkSheet(wb,neu,alt,col){if(wb.Sheets[neu])return neu;const ws=wb.Sheets[alt];if(!ws)return neu;const h=(XLSX.utils.sheet_to_json(ws,{header:1,defval:""})[0]||[]).map(x=>String(x).trim());return h.includes(col)?alt:neu;}
-const TRACK_SHEETS=["Tracking-Info","Sessions","Technik-Reflexion","Kraft-Einträge","Kraft-Sätze","Kraft-Katalog","Trainingsorte","Kraftmessung","Griff-Training","Griff-Presets","Sprung","Gewicht","Tracking-Einstellungen","Ziele-Notizen","Wochen-Check"];
+const TRACK_SHEETS=["Tracking-Info","Sessions","Technik-Reflexion","Session-Rückblick","Kraft-Einträge","Kraft-Sätze","Kraft-Katalog","Trainingsorte","Kraftmessung","Griff-Training","Griff-Presets","Sprung","Gewicht","Tracking-Einstellungen","Ziele-Notizen","Wochen-Check"];
 function sheetObjs(wb,name){const ws=wb.Sheets[name];if(!ws)return [];return XLSX.utils.sheet_to_json(ws,{defval:"",raw:true}).map(r=>{const o={};Object.keys(r).forEach(k=>o[String(k).trim()]=r[k]);return o;});}
 function catKey(l){l=String(l||"").toLowerCase();const hit=STR_CATS.find(c=>c[1].toLowerCase()===l||c[0]===l);if(hit)return hit[0];if(/griff|grip/.test(l))return "grip";if(/push/.test(l))return "push";if(/pull/.test(l))return "pull";if(/squat/.test(l))return "squat";if(/hinge/.test(l))return "hinge";return "other";}
 function ltKey(l){l=String(l||"").toLowerCase();if(/halt|hold/.test(l))return "hold";if(/körper|bodyw/.test(l))return "bodyweight";return "weighted";}
@@ -539,6 +549,8 @@ function parseTrackingWb(wb){
       if(!g.tags.some(x=>x.name.toLowerCase()===v.toLowerCase()))g.tags.push({name:v,i:iv("Intensität (Vorschlag 1–4)"),v:iv("Volumen (Vorschlag 1–4)"),old:/^alt/i.test(String(r["Status"]||""))||undefined});}});
   N.settings.scale=4;
   // Sessions + Technik
+  {const PK={woche:"week",monat:"month",quartal:"quarter",alles:"all"};N.sessReviews=[];sheetObjs(wb,"Session-Rückblick").forEach(r=>{const t=String(r["Daraus für das Training"]||"").trim();const k=String(r["Zeitraum"]||"").trim();
+    const sp=(SESS_SPORTS.find(x=>x[1]===String(r["Sportart"]||"").trim())||[])[0];const per=PK[String(r["Zeitraum-Art"]||"").trim().toLowerCase()];if(t&&k&&sp&&per)N.sessReviews.push({id:idOr(r["ID"],"rv"),sp,per,k,text:t,updated:String(r["Aktualisiert"]||"")});});}
   const techBy={};sheetObjs(wb,"Technik-Reflexion").forEach(r=>{const sid=String(r["Session-ID"]||"").trim();if(!sid)return;(techBy[sid]=techBy[sid]||[]).push({qid:String(r["Frage-ID"]||"").trim()||uid("q"),q:String(r["Frage"]||""),a:String(r["Antwort"]||"")});});
   sheetObjs(wb,"Sessions").forEach((r,i)=>{const d=toISODate(r["Datum"]);if(!d){if(String(r["Sportart"]||"").trim())issues.push(`Sessions Zeile ${i+2}: Datum unlesbar`);return;}
     const c=v=>{v=num(v);if(v==null)return null;v=Math.round(v);if(!fileScale4)v=OLD5_TO_4[Math.max(1,Math.min(5,v))];return Math.max(1,Math.min(4,v));};const id=idOr(r["ID"],"ss");
@@ -756,6 +768,7 @@ function inputModal({title,fields,saveLabel,onSave}){
   const val={};fields.forEach(f=>val[f.key]=f.value!=null?f.value:"");
   const body=fields.map(f=>{
     if(f.type==="buttons")return `<div><span class="fldlab">${esc(f.label)}</span><div class="opts" data-bgroup="${f.key}">${f.options.map(o=>`<button type="button" class="opt ${String(val[f.key])===String(o.value)?"g":""}" data-bval="${esc(o.value)}">${esc(o.label)}</button>`).join("")}</div></div>`;
+    if(f.type==="textarea")return `<div><label class="fldlab" for="im_${f.key}">${esc(f.label)}</label><textarea id="im_${f.key}" class="note-ta" rows="5" placeholder="${esc(f.placeholder||"")}">${esc(val[f.key])}</textarea></div>`;
     return `<div><label class="fldlab" for="im_${f.key}">${esc(f.label)}</label><input id="im_${f.key}" type="${f.type||"text"}" ${f.type==="number"?'inputmode="decimal"':""} value="${esc(val[f.key])}" placeholder="${esc(f.placeholder||"")}"></div>`;}).join("");
   openModal(`<h3>${esc(title)}</h3><div class="stack">${body}</div><div class="acts"><button class="btn ghost" data-act="closeModal">Abbrechen</button><button class="btn primary" id="imSave">${esc(saveLabel||"Speichern")}</button></div>`);
   $("#modalRoot").querySelectorAll("[data-bgroup]").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("[data-bval]");if(!b)return;val[g.dataset.bgroup]=b.dataset.bval;g.querySelectorAll(".opt").forEach(x=>x.classList.toggle("g",x===b));}));
@@ -936,7 +949,9 @@ function tagSettings_(sp){const G=tagGroups_(sp);
     +`<button class="btn small ghost" style="margin-top:6px" data-act="tgAdd" data-sp="${sp}">+ Gruppe</button>`;}
 function sessFormQuestions_(sp,editing){if(editing&&editing.technique&&editing.technique.length)return editing.technique.map(t=>({id:t.qid,q:t.q}));return sessReflectionSet_(sp);}
 function viewSessions(){
-  const sp=UI.sess;let h=`<div class="viewhead"><h2>Sessions</h2><div class="sub">Einzelne Einheit mit Intensität, Volumen, Technik-Reflexion und Fokus.</div></div>`+subtabs(SESS_SPORTS,sp,"sessTab");
+  const sp=UI.sess;let h=`<div class="viewhead"><h2>Sessions</h2><div class="sub">Einzelne Einheit mit Intensität, Volumen, Technik-Reflexion und Fokus.</div></div>`+subtabs(SESS_SPORTS,sp,"sessTab")
+    +`<div class="seg" style="margin:0 0 12px"><button data-act="sessView" data-v="form" aria-pressed="${UI.sessView!=="review"}">Erfassen</button><button data-act="sessView" data-v="review" aria-pressed="${UI.sessView==="review"}">Rückblick</button></div>`;
+  if(UI.sessView==="review")return h+viewSessReview(sp);
   let editing=sessEditId?S.sessions.find(x=>x.id===sessEditId):null;if(editing&&editing.sport!==sp){editing=null;sessResetForm_();}
   if(!editing&&sessEdSport!==sp){sessEdInt=null;sessEdVol=null;sessEdFocus=[];sessShowNew=false;}sessEdSport=sp;
   if(!editing&&!sessShowNew){h+=`<div class="card"><h3>${sportLabel(sp)}</h3><p class="hint" style="margin:0 0 10px">Neue Einheit erfassen oder unten eine bestehende bearbeiten.</p><button class="btn primary block" data-act="sessNew">+ Neu erfassen</button></div>`;return h+sessHistory_(sp);}
@@ -952,6 +967,59 @@ function viewSessions(){
       <input id="sessFocusNote" type="text" placeholder="${sp==="other"?"Freitext zur Sportart (optional)":"Freitext zum Fokus (optional)"}" value="${esc(editing?editing.focusNote||"":"")}"></div>
     <div class="row"><button class="btn ghost" data-act="${editing?"sessCancel":"sessClose"}">Abbrechen</button><button class="btn primary grow" data-act="sessSave">${editing?"Änderungen speichern":"Session speichern"}</button></div></div>`;
   return h+sessHistory_(sp);}
+
+/* =====================================================================
+   SESSIONS ▸ RÜCKBLICK — Notizen & Reflexionsantworten gebündelt
+   nach Woche / Monat / Quartal, gegliedert nach Reflexionsfrage,
+   mit wiederkehrenden Stichworten und eigener Ableitung „Daraus für das Training“.
+   ===================================================================== */
+const REV_PER=[["week","Wochen"],["month","Monate"],["quarter","Quartale"],["all","Alles"]];
+const MON_LONG=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+function revKey(per,iso){if(per==="week")return weekKey(iso);const y=iso.slice(0,4),m=+iso.slice(5,7);if(per==="month")return y+"-"+iso.slice(5,7);if(per==="quarter")return y+"-Q"+(Math.floor((m-1)/3)+1);return "all";}
+function revLabel(per,k){if(per==="week")return "KW "+isoWeekNo(k)+" · "+fmtDate(k).replace(/^\S+ /,"")+" – "+fmtDate(addDays(k,6)).replace(/^\S+ /,"");if(per==="month")return MON_LONG[+k.slice(5,7)-1]+" "+k.slice(0,4);if(per==="quarter")return k.slice(5)+" "+k.slice(0,4);return "Alle Sessions";}
+const REV_STOP=new Set("der die das und oder aber nicht noch auch mit ohne bei beim für von vom zum zur im in am an auf aus ein eine einen einem einer eines ist war sind waren wird werden habe hat hatte haben ich mich mir mein meine wir es er sie man zu als wie so sehr mehr weniger gut besser schlecht etwas mal immer wieder heute dann wenn weil dass da hier dort nur schon ganz viel viele beim nach vor über unter durch gegen um bis ja nein noch kein keine keinen eher wurde gemacht machen".split(" "));
+function revThemes(texts,max){const cnt={},show={};texts.forEach(t=>{const seen=new Set();String(t||"").toLowerCase().replace(/[^a-zäöüß0-9\- ]/g," ").split(/\s+/).forEach(w=>{w=w.replace(/^-+|-+$/g,"");if(w.length<4||REV_STOP.has(w)||/^\d+$/.test(w)||seen.has(w))return;seen.add(w);cnt[w]=(cnt[w]||0)+1;});});
+  return Object.keys(cnt).filter(w=>cnt[w]>=2).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b,"de")).slice(0,max||8).map(w=>[w,cnt[w]]);}
+function revConcOf(sp,per,k){return (S.sessReviews||[]).find(r=>r.sp===sp&&r.per===per&&r.k===k);}
+function revConcEdit(sp,perK){const [per,k]=perK.split("|");const cur=revConcOf(sp,per,k);
+  inputModal({title:"Daraus für das Training",saveLabel:"Speichern",fields:[{key:"t",label:revLabel(per,k)+" · "+sportLabel(sp),type:"textarea",value:cur?cur.text:"",placeholder:"z. B. Nächste 2 Wochen: Fussarbeit auf Leisten, 1× pro Woche Redpoint-Projekt, Hüfte näher an die Wand"}],
+    onSave:v=>{const t=(v.t||"").trim();S.sessReviews=S.sessReviews||[];const i=S.sessReviews.findIndex(r=>r.sp===sp&&r.per===per&&r.k===k);
+      if(!t){if(i>=0)S.sessReviews.splice(i,1);}else if(i>=0){S.sessReviews[i].text=t;S.sessReviews[i].updated=today();}else S.sessReviews.push({id:uid("rv"),sp,per,k,text:t,updated:today()});persist();render();}});}
+function viewSessReview(sp){
+  const per=UI.revPer||"month";const N=UI.revN||4;
+  let list=sessionsForSport_(sp).slice();const tags=sessAllFocusTags_(sp);
+  if(UI.revTag&&!tags.includes(UI.revTag))UI.revTag=null;if(UI.revTag)list=list.filter(x=>(x.focusTags||[]).includes(UI.revTag));
+  let h=`<div class="chips" style="margin-bottom:8px">${REV_PER.map(([k,l])=>`<button class="chip" data-act="revPer" data-v="${k}" aria-pressed="${per===k}">${l}</button>`).join("")}</div>`;
+  if(tags.length)h+=`<div class="chips" style="margin-bottom:10px"><button class="ftag ${!UI.revTag?"on":""}" data-act="revTag" data-t="">alle</button>${tags.map(t=>`<button class="ftag ${UI.revTag===t?"on":""}" data-act="revTag" data-t="${esc(t)}">#${esc(t)}</button>`).join("")}</div>`;
+  if(!list.length)return h+`<div class="list"><div class="empty">Noch keine ${sportLabel(sp)}-Sessions${UI.revTag?" mit #"+esc(UI.revTag):""}.</div></div>`;
+  const groups={};list.forEach(x=>{const k=revKey(per,x.date);(groups[k]=groups[k]||[]).push(x);});
+  const keys=Object.keys(groups).sort().reverse();const shown=per==="all"?keys:keys.slice(0,N);
+  const curK=revKey(per,today());
+  h+=shown.map(k=>{const L=groups[k].slice().sort((a,b)=>a.date<b.date?-1:1);
+    const ints=L.map(x=>x.intensity).filter(v=>v!=null),vols=L.map(x=>x.volume).filter(v=>v!=null);const avg=a=>a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):"–";
+    const tc={};L.forEach(x=>(x.focusTags||[]).forEach(t=>tc[t]=(tc[t]||0)+1));const topT=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).slice(0,5);
+    /* Fragen: nach Frage-ID gebündelt, Wortlaut der jüngsten Antwort; Reihenfolge wie im aktuellen Fragen-Set */
+    const qs={},order=sessReflectionSet_(sp).map(q=>q.id);
+    L.forEach(x=>(x.technique||[]).forEach(t=>{if(!t.a)return;const id=t.qid||t.q;const q=qs[id]=qs[id]||{q:t.q,items:[]};q.q=t.q||q.q;q.items.push({d:x.date,a:t.a});}));
+    const qids=Object.keys(qs).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+    const notes=L.filter(x=>x.focusNote).map(x=>({d:x.date,a:x.focusNote}));
+    const ans=(items)=>items.map(it=>`<div class="rva"><span class="d">${fmtDate(it.d).replace(/^\S+ /,"")}</span><span class="tx">${esc(it.a)}</span></div>`).join("");
+    const themes=revThemes([].concat(...qids.map(id=>qs[id].items.map(i=>i.a)),notes.map(n=>n.a)),10);
+    const conc=revConcOf(sp,per,k);const ok_=(UI.revOpen||{})[sp+"|"+per+"|"+k];const open=ok_!=null?!!ok_:(k===curK||shown.indexOf(k)===0);
+    const prev=(()=>{const pk=keys[keys.indexOf(k)+1];return pk?revConcOf(sp,per,pk):null;})();
+    return `<div class="card" style="margin-bottom:12px">
+      <div class="row" style="align-items:baseline"><h3 class="grow" style="margin:0">${revLabel(per,k)}</h3><button class="linkbtn" data-act="revOpen" data-k="${sp}|${per}|${k}">${open?"zuklappen":"aufklappen"}</button></div>
+      <div class="rvstats"><span><b>${L.length}</b> Session${L.length===1?"":"s"}</span><span>Ø Int ${avg(ints)} · Ø Vol ${avg(vols)}</span>${topT.length?`<span>${topT.map(t=>"#"+esc(t)+(tc[t]>1?" ×"+tc[t]:"")).join(" ")}</span>`:""}</div>
+      ${themes.length?`<div class="rvthemes" title="Wörter, die in mehreren Antworten vorkommen">${themes.map(([w,n])=>`<span>${esc(w)} ×${n}</span>`).join("")}</div>`:""}
+      ${open?`${qids.map(id=>`<div class="rvq"><h4>${esc(qs[id].q)} <span class="hint">· ${qs[id].items.length}</span></h4>${ans(qs[id].items)}</div>`).join("")}
+        ${notes.length?`<div class="rvq"><h4>Notizen <span class="hint">· ${notes.length}</span></h4>${ans(notes)}</div>`:""}
+        ${!qids.length&&!notes.length?`<p class="hint" style="margin:10px 0 0">Keine Reflexionsantworten oder Notizen in diesem Zeitraum.</p>`:""}
+        ${prev?`<div class="rvq"><h4>Vorsatz aus dem Zeitraum davor</h4><div class="rva"><span class="d">${esc(revLabel(per,prev.k).replace(/ · .*/,""))}</span><span class="tx">${esc(prev.text)}</span></div></div>`:""}`:""}
+      <div class="rvconc"><div class="row" style="align-items:baseline"><div class="lab grow">Daraus für das Training</div><button class="linkbtn" data-act="revConc" data-sp="${sp}" data-per="${per}|${k}">${conc?"bearbeiten":"+ festhalten"}</button></div>
+        ${conc?`<div style="white-space:pre-wrap;font-size:14px">${esc(conc.text)}</div>`:`<div class="hint">Was du aus diesem Zeitraum für die nächsten Einheiten mitnimmst.</div>`}</div>
+    </div>`;}).join("");
+  if(per!=="all"&&keys.length>shown.length)h+=`<button class="btn ghost block" data-act="revN" data-v="4">Ältere anzeigen (${keys.length-shown.length} weitere)</button>`;
+  return h;}
 function sessHistory_(sp){
   let list=sessionsForSport_(sp);const tags=sessAllFocusTags_(sp);let h=`<div class="grouplab">Verlauf</div>`;
   if(tags.length)h+=`<div class="chips" style="margin-bottom:8px"><button class="ftag ${sessFilterTag==null?"on":""}" data-act="sessFilter" data-t="">alle</button>${tags.map(t=>`<button class="ftag ${sessFilterTag===t?"on":""}" data-act="sessFilter" data-t="${esc(t)}">#${esc(t)}</button>`).join("")}</div>`;
@@ -1396,6 +1464,12 @@ const ACT={
   info:a=>openModal(`<h3>Info</h3><p>${esc(INFO[a.dataset.k]||"")}</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`),
   // Sessions
   sessTab:a=>{UI.sess=a.dataset.v;sessFilterTag=null;saveUI();render();},
+  sessView:a=>{UI.sessView=a.dataset.v;saveUI();render();},
+  revPer:a=>{UI.revPer=a.dataset.v;saveUI();render();},
+  revN:a=>{UI.revN=Math.max(1,(UI.revN||4)+(+a.dataset.v));saveUI();render();},
+  revTag:a=>{UI.revTag=a.dataset.t||null;saveUI();render();},
+  revConc:a=>revConcEdit(a.dataset.sp,a.dataset.per),
+  revOpen:a=>{UI.revOpen=UI.revOpen||{};const k=a.dataset.k;const was=a.textContent.trim()==="zuklappen";UI.revOpen[k]=!was;saveUI();render();},
   sessNew:()=>{sessResetForm_();sessShowNew=true;render();},
   sessClose:()=>{sessShowNew=false;sessResetForm_();render();},
   sessCancel:()=>{sessResetForm_();sessShowNew=false;render();},
