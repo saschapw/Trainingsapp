@@ -65,6 +65,16 @@ header.top{position:sticky;top:0;margin-top:calc(-1 * env(safe-area-inset-top,0p
 
 .hint{font-size:12.5px;color:var(--muted);background:var(--focus-bg);border:1px solid var(--line);border-radius:9px;padding:10px 13px;margin:14px 0}
 .grouplab{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:22px 2px 8px}
+.rvq{margin-top:12px}.rvq h4{margin:0 0 6px;font-size:13.5px;color:var(--ink)}
+.rva{display:grid;grid-template-columns:58px 1fr;gap:2px 8px;font-size:13.5px;line-height:1.4;padding:4px 0;border-top:1px dashed var(--line)}
+.rva .d{color:var(--muted);font-size:12px;padding-top:1px}.rva .tx{white-space:pre-wrap}
+.rvthemes{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}.rvthemes span{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--focus-bg);border:1px solid var(--line);color:var(--ink)}
+.rvstats{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:4px 0}
+.rvconc{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--recovery-soft,#E3EEEA)}
+.rvconc .lab{font-weight:700;font-size:13px;color:var(--recovery);margin-bottom:6px}
+.rvconc textarea{width:100%;box-sizing:border-box;min-height:70px;font:inherit;font-size:14px;border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;background:var(--paper);color:var(--ink)}
+.rvbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.rvbar button{border:1px solid var(--line-strong);background:var(--paper);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.rvbar button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .wkcard{border:1px solid var(--line);border-radius:13px;padding:13px 15px;margin-bottom:11px;background:var(--panel)}
 #viewHeadSlot{background:var(--headslot);border-top:1px solid var(--line-strong);box-shadow:0 1px 0 var(--line-strong)}
 #viewHeadSlot .vhbody .hint,#viewHeadSlot .vhbody .aspToggles{background:var(--panel)}
@@ -384,11 +394,15 @@ tr.excl td{opacity:.45}
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn" id="gasRun">↻ Jetzt aktualisieren</button></div>
     <div class="fhint" id="gasStatus" style="margin-top:6px"></div></div>
   <div class="field" id="garField"><div class="flab">Garmin (Index Sleep Monitor)</div>
-    <div class="fhint">Holt Schlaf-Score, Schlafdauer, HRV, Ruhe-HF und Body Battery über Garmins <b>Personal API</b> direkt aufs Handy – ohne Umweg über Drive. Ab dem ersten Garmin-Tag ersetzen diese Werte Polar. Schlüssel erstellen: connect.garmin.com → Einstellungen → <i>Personal API Key</i> (einmalig angezeigt, Ablauf z. B. 1 Jahr). Er bleibt nur auf diesem Gerät.</div>
+    <div class="fhint">Holt Schlaf-Score, Schlafdauer, Schlafphasen-Anteile, HRV, Ruhepuls, tiefsten Puls, Atemfrequenz und Body Battery über Garmins <b>Personal API</b> direkt aufs Handy – ohne Umweg über Drive. Ab dem ersten Garmin-Tag ersetzen diese Werte Polar. Schlüssel erstellen: connect.garmin.com → Einstellungen → <i>Personal API Key</i> (einmalig angezeigt, Ablauf z. B. 1 Jahr). Er bleibt nur auf diesem Gerät.</div>
     <label class="fhint" for="garKey" style="display:block;margin-top:8px">Personal API Key</label><input id="garKey" type="password" class="txtin" autocomplete="off" style="width:100%">
     <label class="fhint" for="garDays" style="display:block;margin-top:8px">Beim ersten Laden zurück bis</label><select id="garDays" class="numsel"><option value="30">30 Tage</option><option value="60" selected>60 Tage</option><option value="120">120 Tage</option><option value="365">1 Jahr</option></select>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn" id="garRun">Garmin laden</button><button class="btn ghost" id="garForget">Schlüssel entfernen</button></div>
     <div class="fhint" id="garStatus" style="margin-top:6px"></div></div>
+  <div class="field" id="credField"><div class="flab">Zugänge in Datei sichern</div>
+    <div class="fhint">Speichert Garmin-Schlüssel, Apps-Script-URL und App-Geheimnis in einer Datei (<i>signalpult-zugaenge.json</i>), die du in Drive ablegst. Nach einer Neuinstallation einfach „Aus Datei laden“. Mit Passwort wird die Datei verschlüsselt (AES-256) – empfohlen, weil sie in der Cloud liegt.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn" id="credSave">In Datei sichern</button><button class="btn ghost" id="credLoad">Aus Datei laden</button></div>
+    <div class="fhint" id="credStatus" style="margin-top:6px"></div></div>
   <hr class="sep">
 
   <div class="field"><div class="flab">Phasen</div>
@@ -447,6 +461,8 @@ tr.excl td{opacity:.45}
 <input type="file" id="fileInput" accept=".xlsx,.xls,.json,application/json" class="hidden">
 <input type="file" id="importInput" accept=".json,.xlsx,application/json" class="hidden">
 <input type="file" id="strengthInput" accept=".json,application/json" class="hidden">
+<input type="file" id="credInput" accept=".json,application/json,text/plain" class="hidden">
+<input type="file" id="powerInput" accept=".csv,text/csv,text/plain" multiple class="hidden">
 
 <script>
 "use strict";
@@ -454,12 +470,22 @@ const METRICS=[
   {id:"hrv",label:"HRV",group:"recovery",dir:"up",agg:"mean",unit:"",source:"Garmin · früher Polar"},
   {id:"ruhehf",label:"Ruhe-HF (Nacht)",group:"recovery",dir:"down",agg:"mean",unit:"",source:"Garmin · früher Polar"},
   {id:"ans",label:"ANS-Charge",group:"recovery",dir:"up",agg:"mean",unit:"",source:"Polar Nightly Recharge"},
+  {id:"hfmin",label:"Tiefster Puls (Nacht)",group:"recovery",dir:"down",agg:"mean",unit:"",source:"Garmin · niedrigste HF im Schlaf"},
+  {id:"atem",label:"Atemfrequenz (Nacht)",group:"recovery",dir:"down",agg:"mean",unit:" /min",source:"Garmin · früher Polar"},
   {id:"bb",label:"Body Battery (Nacht)",group:"recovery",dir:"up",agg:"mean",unit:"",source:"Garmin · Aufladung im Schlaf"},
   {id:"schlaf",label:"Schlaf-Score",group:"recovery",dir:"up",agg:"mean",unit:"",source:"Garmin · früher Polar"},
   {id:"schlafd",label:"Schlafdauer",group:"recovery",dir:"up",agg:"mean",unit:" h",source:"Garmin · früher Polar"},
+  {id:"tiefp",label:"Tiefschlaf-Anteil",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"Garmin · Anteil an der Schlafzeit"},
+  {id:"remp",label:"REM-Anteil",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"Garmin · Anteil an der Schlafzeit"},
+  {id:"leichtp",label:"Leichtschlaf-Anteil",group:"recovery",dir:"neutral",agg:"mean",unit:" %",source:"Garmin · Anteil an der Schlafzeit"},
   {id:"cmj",label:"Sprunghöhe (CMJ)",group:"recovery",dir:"up",agg:"mean",unit:" cm",source:"Sprung · beidbeinig"},
   {id:"ef",label:"Efficiency Factor (Velo)",group:"recovery",dir:"up",agg:"rate",unit:"",source:"NP ÷ Ø HF je Fahrt",fixed:true},
   {id:"griff",label:"Griff-Symmetrie",group:"recovery",dir:"up",agg:"mean",unit:"%",source:"Tracking · Griffkraft LSI"},
+  {id:"griffabs",label:"Griffkraft (Ø L/R)",group:"recovery",dir:"up",agg:"mean",unit:" kg",source:"Tracking · Griffkraft-Messung, Mittel links/rechts"},
+  {id:"absratio",label:"Verhältnis absolut Sprung : Griff",group:"recovery",dir:"neutral",agg:"mean",unit:"",source:"Sprung ÷ Griff, beide in % der eigenen Bestleistung (cm und kg sind sonst nicht vergleichbar)",fixed:true,ratio:true},
+  {id:"symratio",label:"Verhältnis Symmetrie Sprung : Griff",group:"recovery",dir:"neutral",agg:"mean",unit:"",source:"Sprung-LSI ÷ Griff-LSI",fixed:true,ratio:true},
+  {id:"jumpside",label:"Sprung · Seite",group:"recovery",dir:"neutral",agg:"mean",unit:" %",source:"(rechts − links) ÷ stärkere Seite · + = rechts stärker, − = links stärker"},
+  {id:"griffside",label:"Griff · Seite",group:"recovery",dir:"neutral",agg:"mean",unit:" %",source:"(rechts − links) ÷ stärkere Seite · + = rechts stärker, − = links stärker"},
   {id:"jump",label:"Sprung-Symmetrie",group:"recovery",dir:"up",agg:"mean",unit:"%",source:"Tracking · Sprung LSI"},
   {id:"kraftfrisch",label:"Kraft-Frische",group:"recovery",dir:"up",agg:"mean",unit:" %",source:"Tracking · Kraft: e1RM aus Last + Wdh + RIR ÷ beste e1RM der 8 Wochen davor"},
   {id:"gewicht",label:"Körpergewicht",group:"recovery",dir:"neutral",agg:"mean",unit:" kg",source:"Tracking · Gewicht (Wochenmittel)"},
@@ -516,7 +542,7 @@ function fmtRange(k){const a=new Date(k+"T00:00:00Z"),b=new Date(a);b.setUTCDate
 function sheetRows(wb,name){const ws=wb.Sheets[name];if(!ws)return[];const raw=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,cellDates:true,defval:null});if(!raw.length)return[];const H=raw[0].map(h=>h==null?"":String(h).trim());const out=[];for(let i=1;i<raw.length;i++){const r=raw[i];if(!r||r.every(c=>c==null))continue;const o={};H.forEach((h,j)=>o[h]=r[j]!==undefined?r[j]:null);out.push(o);}return out;}
 function num(v){if(v==null||v==="")return null;const n=typeof v==="number"?v:parseFloat(String(v).replace(",","."));return isNaN(n)?null:n;}
 function extract(wb){const P={};METRICS.forEach(m=>P[m.id]=[]);const push=(id,date,value)=>{const d=toDate(date);if(d&&value!=null&&!isNaN(value))P[id].push({d,value});};
-  sheetRows(wb,"Nightly Recharge").forEach(r=>{push("hrv",r["Datum"],num(r["HRV"]));push("ruhehf",r["Datum"],num(r["Ruhe-HF"]));push("ans",r["Datum"],num(r["ANS-Charge"]));push("schlaf",r["Datum"],num(r["Schlaf-Score"]));push("schlafd",r["Datum"],num(r["Schlaf (h)"]));});
+  sheetRows(wb,"Nightly Recharge").forEach(r=>{push("hrv",r["Datum"],num(r["HRV"]));push("ruhehf",r["Datum"],num(r["Ruhe-HF"]));push("ans",r["Datum"],num(r["ANS-Charge"]));push("schlaf",r["Datum"],num(r["Schlaf-Score"]));push("schlafd",r["Datum"],num(r["Schlaf (h)"]));push("atem",r["Datum"],num(r["Atemfrequenz"]));});
   sheetRows(wb,"Kraftmessung").forEach(r=>{push("griff",r["Datum"],num(r["Griff LSI %"]));push("jump",r["Datum"],num(r["Sprung LSI %"]));});
   sheetRows(wb,"Klettern-Sessions").forEach(r=>{push("klv",r["Datum"],num(r["Volumen"]));push("kli",r["Datum"],num(r["Intensität"]));});
   sheetRows(wb,"Kickbox-Sessions").forEach(r=>{push("kbv",r["Datum"],num(r["Volumen"]));push("kbi",r["Datum"],num(r["Intensität"]));});
@@ -530,8 +556,9 @@ function extract(wb){const P={};METRICS.forEach(m=>P[m.id]=[]);const push=(id,da
     else if(sp.indexOf("kick")>=0||sp.indexOf("box")>=0){push("kbv",r["Datum"],v);push("kbi",r["Datum"],i);}});
   if(wb.Sheets["Kraft-Sätze"])sheetRows(wb,"Kraftmessung").forEach(r=>{const l=num(r["Griff L (kg)"]),rr=num(r["Griff R (kg)"]);if(l>0&&rr>0&&num(r["Griff LSI %"])==null)push("griff",r["Datum"],Math.min(l,rr)/Math.max(l,rr)*100);});
   sheetRows(wb,"Griffkraft").forEach(r=>{let v=num(r["Griff LSI %"]);const l=num(r["Griff L (kg)"]),rr=num(r["Griff R (kg)"]);if(l>0&&rr>0)v=Math.min(l,rr)/Math.max(l,rr)*100;push("griff",r["Datum"],v);});
+  {const seen=new Set();["Kraftmessung","Griffkraft"].forEach(sh=>sheetRows(wb,sh).forEach(r=>{const l=num(r["Griff L (kg)"]),rr=num(r["Griff R (kg)"]);const d=toDate(r["Datum"]);if(!d||!(l>0)||!(rr>0))return;const k=d.toISOString().slice(0,10)+"|"+l+"|"+rr;if(seen.has(k))return;seen.add(k);push("griffabs",d,(l+rr)/2);push("griffside",d,(rr-l)/Math.max(l,rr)*100);}));}
   {const byD={};sheetRows(wb,"Sprung").forEach(r=>{const d=toDate(r["Datum"]);const h=num(r["Höhe best (cm)"]);const b=String(r["Bein"]||"").toLowerCase();if(!d||h==null)return;const leg=b.indexOf("link")===0||b==="l"?"l":b.indexOf("recht")===0||b==="r"?"r":b.indexOf("beid")===0||b==="both"?"b":null;if(!leg)return;const k=d.toISOString().slice(0,10);const o=byD[k]=byD[k]||{d,l:null,r:null,b:null};o[leg]=Math.max(o[leg]||0,h);});
-   Object.keys(byD).forEach(k=>{const o=byD[k];if(o.l>0&&o.r>0)push("jump",o.d,Math.min(o.l,o.r)/Math.max(o.l,o.r)*100);if(o.b>0)push("cmj",o.d,o.b);});}
+   Object.keys(byD).forEach(k=>{const o=byD[k];if(o.l>0&&o.r>0){push("jump",o.d,Math.min(o.l,o.r)/Math.max(o.l,o.r)*100);push("jumpside",o.d,(o.r-o.l)/Math.max(o.l,o.r)*100);}if(o.b>0)push("cmj",o.d,o.b);});}
   sheetRows(wb,"Polar Training").forEach(r=>{if(String(r["Gruppe"]||"").toLowerCase()!=="velo")return;const load=num(r["Load"]),min=num(r["Dauer (min)"]),d=toDate(r["Datum"]);if(d&&load!=null){P.aerob.push({d,value:load});if(min!=null&&min>0)P.veloint.push({d,load,hours:min/60});}});
   const est=wb.Sheets["Sessions"]?extractEstSessions(wb):null;
   const polar=extractPolarSessions(wb);
@@ -610,12 +637,13 @@ function extractPolarSessions(wb){
     hr:find([/(hf|hr|puls|herzfreq|heart).*(ø|avg|mittel|durchschn|average)/,/(ø|avg|mittel|durchschn).*(hf|hr|puls|herzfreq|heart)/,/^hf$|^hr$|^puls$/],/max/),
     hrMax:find([/(hf|hr|puls|herzfreq|heart).*max/,/max.*(hf|hr|puls|herzfreq|heart)/]),
     km:find([/distanz|distance/]),
+    kcal:find([/kalorien|calories|kcal/]),
     time:find([/startzeit|start.?time|uhrzeit/])};
   const sessions=[];
   rows.forEach(r=>{const d=toDate(cols.date?r[cols.date]:r["Datum"]);if(!d)return;
     const load=cols.load?num(r[cols.load]):null,min=cols.min?num(r[cols.min]):null,hr=cols.hr?num(r[cols.hr]):null,hm=cols.hrMax?num(r[cols.hrMax]):null;
     if(load==null&&hr==null&&min==null)return;
-    sessions.push({d:d.toISOString(),t:cols.time?String(r[cols.time]||"").slice(0,5):"",km:cols.km?num(r[cols.km]):null,sport:String(cols.sport?r[cols.sport]:"")||"Unbekannt",load:load!=null&&load>=0?load:null,min:min!=null&&min>0?min:null,hr:hr!=null&&hr>30?hr:null,hrMax:hm!=null&&hm>30?hm:null});});
+    sessions.push({d:d.toISOString(),t:cols.time?String(r[cols.time]||"").slice(0,5):"",km:cols.km?num(r[cols.km]):null,kcal:cols.kcal?num(r[cols.kcal]):null,sport:String(cols.sport?r[cols.sport]:"")||"Unbekannt",load:load!=null&&load>=0?load:null,min:min!=null&&min>0?min:null,hr:hr!=null&&hr>30?hr:null,hrMax:hm!=null&&hm>30?hm:null});});
   return {sessions,cols};}
 /* Wochenreihen, die direkt aus den Polar- und Powermeter-Einheiten gerechnet werden
    (so wirken Änderungen an der Sportarten-Auswahl sofort, ohne die Dateien neu zu laden) */
@@ -624,9 +652,9 @@ function rateByWeek(items){const by={};items.forEach(([d,val,w])=>{if(val==null|
 function sumByWeek(items){const by={};items.forEach(([d,val])=>{if(val==null)return;const k=weekKey(d);by[k]=(by[k]||0)+val;});return Object.keys(by).sort().map(k=>({wk:k,value:by[k]}));}
 function veloRideMatches(){ // Powermeter-Fahrt ↔ Polar-Einheit (gleicher Tag, Startzeit ±30 min; sonst einzige Velo-Einheit des Tages)
   const ps=((DATA&&DATA.polar&&DATA.polar.sessions)||[]).filter(s=>isVeloSport(s.sport)&&s.hr!=null);const out=[];
-  ((DATA&&DATA.power)||[]).forEach(p=>{const st=String(p.start||"");const day=st.slice(0,10);const tm=st.slice(11,16);const same=ps.filter(s=>s.d.slice(0,10)===day||toISODay(s.d)===day);
+  allPower().forEach(p=>{const st=String(p.start||"");const day=st.slice(0,10);const tm=st.slice(11,16);const same=ps.filter(s=>s.d.slice(0,10)===day||toISODay(s.d)===day);
     let m=null;if(tm&&same.length){const mins=x=>{const a=String(x||"").split(":");return a.length<2?null:(+a[0])*60+(+a[1]);};const t0=mins(tm);
-      same.forEach(s=>{const t1=mins(s.t);if(t1!=null&&t0!=null&&Math.abs(t1-t0)<=30&&(!m||Math.abs(mins(m.t)-t0)>Math.abs(t1-t0)))m=s;});}
+      same.forEach(s=>{const t1=mins(s.t);if(t1!=null&&t0!=null&&Math.abs(t1-t0)<=(p.sync?60:30)&&(!m||Math.abs(mins(m.t)-t0)>Math.abs(t1-t0)))m=s;});}
     if(!m&&same.length===1)m=same[0];if(m)out.push({p,s:m});});
   return out;}
 function toISODay(iso){const d=new Date(iso);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
@@ -636,11 +664,20 @@ function derivedSeries(series){
     series.endvol=sumByWeek(inc.map(s=>[new Date(s.d),s.load]));
     series.endhr=rateByWeek(inc.map(s=>[new Date(s.d),s.hr,s.min]));
     series.velohr=rateByWeek(ps.filter(s=>isVeloSport(s.sport)).map(s=>[new Date(s.d),s.hr,s.min]));}
-  const pw=(DATA&&DATA.power)||null;
-  if(pw){series.velokj=sumByWeek(pw.map(p=>[toDate(p.start),num(p.work_kj)]).filter(x=>x[0]));
+  relSeries(series);
+  const pw=allPower();
+  if(pw.length){series.velokj=sumByWeek(pw.map(p=>[toDate(p.start),num(p.work_kj)]).filter(x=>x[0]));
     series.ef=rateByWeek(veloRideMatches().map(({p,s})=>[toDate(p.start),num(p.np_w)!=null&&s.hr?num(p.np_w)/s.hr:null,(num(p.moving_s)||0)/60||s.min||1]).filter(x=>x[0]));}
   return series;}
-function aggregateAll(P){const series={};METRICS.forEach(m=>{const byWk={};if(m.agg==="rate"){(P[m.id]||[]).forEach(p=>{const k=weekKey(p.d instanceof Date?p.d:new Date(p.d));(byWk[k]=byWk[k]||{L:0,H:0});byWk[k].L+=p.load;byWk[k].H+=p.hours;});series[m.id]=Object.keys(byWk).sort().map(k=>({wk:k,value:byWk[k].H>0?byWk[k].L/byWk[k].H:null})).filter(x=>x.value!=null);}else{const agg=settings.agg[m.id]||m.agg;P[m.id].forEach(p=>{const dd=p.d instanceof Date?p.d:new Date(p.d);(byWk[weekKey(dd)]=byWk[weekKey(dd)]||[]).push(p.value);});series[m.id]=Object.keys(byWk).sort().map(k=>{const a=byWk[k];let v;if(agg==="sum")v=a.reduce((x,y)=>x+y,0);else if(agg==="last")v=a[a.length-1];else v=a.reduce((x,y)=>x+y,0)/a.length;return {wk:k,value:v};});}});return derivedSeries(series);}
+/* Sprung ↔ Griff: beide relativ zur eigenen Basis (Ø der 6 Wochen davor mit Messung) → gleiche Skala */
+function relTo(list,n){const out=[];(list||[]).forEach((x,i)=>{const prev=list.slice(Math.max(0,i-n),i).filter(y=>y.value!=null);if(prev.length<2)return;const b=prev.reduce((a,y)=>a+y.value,0)/prev.length;if(b>0)out.push({wk:x.wk,value:x.value/b*100});});return out;}
+function diffSeries(a,b){const mb={};(b||[]).forEach(x=>mb[x.wk]=x.value);return (a||[]).filter(x=>mb[x.wk]!=null).map(x=>({wk:x.wk,value:x.value-mb[x.wk]}));}
+function pbOf(list){let best=null;const out=[];(list||[]).forEach(x=>{if(x.value==null)return;if(best==null||x.value>best)best=x.value;if(best>0)out.push({wk:x.wk,value:x.value/best*100});});return out;}
+function ratioSeries(a,b){const mb={};(b||[]).forEach(x=>mb[x.wk]=x.value);return (a||[]).filter(x=>mb[x.wk]>0).map(x=>({wk:x.wk,value:x.value/mb[x.wk]}));}
+function relSeries(series){series.absratio=ratioSeries(pbOf(series.cmj),pbOf(series.griffabs));series.symratio=ratioSeries(series.jump,series.griff);}
+/* Verhältnis lesbar: 1.06 · zugunsten Sprung */
+function fmtRatio(v){if(v==null||!isFinite(v))return "–";const t=v>1.02?"zugunsten Sprung":v<0.98?"zugunsten Griff":"ausgeglichen";return v.toFixed(2)+" · "+t;}
+function aggregateAll(P){const series={};METRICS.forEach(m=>{const byWk={};if(m.agg==="rate"){(P[m.id]||[]).forEach(p=>{const k=weekKey(p.d instanceof Date?p.d:new Date(p.d));(byWk[k]=byWk[k]||{L:0,H:0});byWk[k].L+=p.load;byWk[k].H+=p.hours;});series[m.id]=Object.keys(byWk).sort().map(k=>({wk:k,value:byWk[k].H>0?byWk[k].L/byWk[k].H:null})).filter(x=>x.value!=null);}else{const agg=settings.agg[m.id]||m.agg;(P[m.id]||[]).forEach(p=>{const dd=p.d instanceof Date?p.d:new Date(p.d);(byWk[weekKey(dd)]=byWk[weekKey(dd)]||[]).push(p.value);});series[m.id]=Object.keys(byWk).sort().map(k=>{const a=byWk[k];let v;if(agg==="sum")v=a.reduce((x,y)=>x+y,0);else if(agg==="last")v=a[a.length-1];else v=a.reduce((x,y)=>x+y,0)/a.length;return {wk:k,value:v};});}});return derivedSeries(series);}
 /* ===== AUSDAUER =====
    Volumen = Σ Cardio Load (Polar) der Woche
    Ø HF    = zeitgewichtetes Mittel der Einheiten-Ø-HF (Dauer als Gewicht) */
@@ -666,7 +703,65 @@ const fmtMin=m=>m?(m>=60?Math.floor(m/60)+" h "+String(Math.round(m%60)).padStar
 function endLine(wk){const o=endWeekAbs(wk);if(!o)return "";return `<div class="dimrow gesrow ausrow"><span class="dimlab">Ausdauer</span><span class="ausvals"><b>${o.load!=null?Math.round(o.load):"–"}</b> Cardio Load · Ø HF <b>${o.hr!=null?Math.round(o.hr):"–"}</b></span></div>`;}
 /* ===== VELO-LEISTUNG (Powermeter, aus der Trainingsdatei) =====
    TSS Σ · Arbeit Σ (kJ) · NP und IF zeitgewichtet (moving time) · Ø Leistung zeitgewichtet */
-function powerSessions(){return (DATA&&Array.isArray(DATA.power))?DATA.power:[];}
+function powerSessions(){return allPower();}
+/* Powermeter-Fahrten: aus der Trainingsdatei (Apps Script) + direkt in der App importierte CSVs, ohne Doppelte */
+const POWER_LOCAL=(()=>{try{const a=JSON.parse(localStorage.getItem("signalpult.powerLocal")||"[]");return Array.isArray(a)?a:[];}catch(_){return [];}})();
+function powerLocalSave(){try{localStorage.setItem("signalpult.powerLocal",JSON.stringify(POWER_LOCAL));}catch(_){}}
+function normStart(p){let st=String(p.start||"").trim();if(/^\d{4}-\d{2}-\d{2}/.test(st))return st.replace(" ","T").slice(0,16);
+  const m=String(p.source_file||"").match(/(\d{4}-\d{2}-\d{2})[_T ]?(\d{2})[:\-]?(\d{2})?/);if(m)return m[1]+"T"+m[2]+":"+(m[3]||"00");
+  const d=toDate(st);if(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString();return z.slice(0,16);}return st;}
+let _apCache=null,_apKey="";
+function allPower(){const a=(DATA&&Array.isArray(DATA.power))?DATA.power:[];const sy=(DATA&&Array.isArray(DATA.powerSync))?DATA.powerSync:[];
+  const key=a.length+"|"+sy.length+"|"+POWER_LOCAL.length+"|"+(DATA&&DATA.uploadedAt);if(_apCache&&_apKey===key)return _apCache;
+  /* Reihenfolge = Vorrang: Einzeldateien (genaue kJ) vor Sync-Zeilen; gleiche Fahrt = Start ±15 min */
+  const by={};a.concat(POWER_LOCAL,sy).forEach(p=>{if(!p)return;const q=Object.assign({},p,{start:normStart(p)});const k=q.source_file||q.start;if(!by[k])by[k]=q;});
+  const mins=st=>{const d=new Date(st);return isNaN(d)?null:d.getTime()/6e4;};const kept=[];
+  Object.values(by).filter(p=>/^\d{4}-\d{2}-\d{2}/.test(p.start)).forEach(p=>{const m=mins(p.start);if(m!=null&&kept.some(k=>Math.abs(mins(k.start)-m)<=15))return;kept.push(p);});
+  _apCache=kept.sort((x,y)=>x.start<y.start?-1:1);_apKey=key;return _apCache;}
+/* Feste Sync-Datei der Power-App: datum,benutzer,modus,ziel,dauer_min,avg_w,np_w,peak_w,ftp_est,tss
+   datum = Ende der Einheit (UTC) → Start = Ende − Dauer, in Ortszeit */
+function consumePowerSync(wb,name){const ws=wb.Sheets[wb.SheetNames[0]];if(!ws)throw new Error("Sync-Datei ist leer.");
+  const rows=XLSX.utils.sheet_to_json(ws,{defval:"",raw:true});if(!rows.length)return "Powermeter-Sync-Datei: noch keine Einheit";
+  const k0=Object.keys(rows[0]).map(x=>x.toLowerCase());if(!k0.includes("np_w")&&!k0.includes("avg_w"))throw new Error("Das ist keine Sync-Datei der Power-App (Spalten avg_w/np_w fehlen).");
+  const g=(r,n)=>{const k=Object.keys(r).find(x=>x.toLowerCase()===n);return k?r[k]:"";};const loc=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  const out=[];rows.forEach(r=>{const raw=g(r,"datum");const end=raw instanceof Date?raw:new Date(String(raw));if(isNaN(end))return;const dur=num(g(r,"dauer_min"));const avg=num(g(r,"avg_w")),np=num(g(r,"np_w")),tss=num(g(r,"tss"));
+    const st=new Date(end.getTime()-(dur||0)*6e4);const h=dur?dur/60:null;
+    out.push({source_file:"sync:"+end.toISOString(),start:loc(st),end:loc(end),sync:true,user:String(g(r,"benutzer")||""),mode:String(g(r,"modus")||""),target:String(g(r,"ziel")||""),
+      moving_s:dur!=null?dur*60:null,avg_power_w:avg,np_w:np,max_power_w:num(g(r,"peak_w")),tss,ftp_est:num(g(r,"ftp_est")),
+      work_kj:avg!=null&&dur?Math.round(avg*dur*60/100)/10:null,intensity_factor:tss!=null&&h?Math.round(Math.sqrt(tss/(h*100))*1000)/1000:null});});
+  if(!DATA){DATA={series:{},_points:{},fileName:"Powermeter",uploadedAt:Date.now(),strength:null,polar:null,power:null,est:null};METRICS.forEach(m=>DATA._points[m.id]=[]);}
+  DATA.powerSync=out;DATA.uploadedAt=Date.now();_apCache=null;refreshSeries();saveData();render();
+  return `Powermeter-Sync-Datei gelesen: ${out.length} Einheit${out.length===1?"":"en"}`+(out.length?`, letzte ${out[out.length-1].end.slice(8,10)}.${out[out.length-1].end.slice(5,7)}.`:"");}
+/* Power-App-CSV (# Kopf + 1-Hz-Samples t_s,power_w,cadence_rpm,zone,target_zone,paused) – gleiche Rechnung wie im Apps Script */
+function parsePowerCsv(text,filename){const lines=String(text).split(/\r?\n/);const meta={};let start=-1,cols=null;
+  for(let i=0;i<lines.length;i++){const ln=lines[i];if(ln.charAt(0)==="#"){const m=ln.replace(/^#\s*/,"");const c=m.indexOf(":");if(c>0)meta[m.slice(0,c).trim()]=m.slice(c+1).trim();}
+    else if(/power_w/.test(ln)){cols=ln.split(",").map(x=>x.trim());start=i+1;break;}}
+  if(start<0)throw new Error("keine Leistungsdaten (Spalte power_w) gefunden");
+  const ci=n=>cols.indexOf(n);const iP=ci("power_w"),iZ=ci("zone"),iPa=ci("paused"),iC=ci("cadence_rpm");
+  const nm=v=>{const x=num(String(v==null?"":v).replace(/[^\d.,-]/g,""));return x;};
+  let mx=0,J=0,mov=0,cad=0,cadN=0;const zone={};const pw=[];
+  for(let j=start;j<lines.length;j++){const row=lines[j];if(!row||!row.trim())continue;const c=row.split(",");const w=num(c[iP]);if(w==null)continue;if(iPa>=0&&num(c[iPa])===1)continue;
+    mov++;J+=w;pw.push(w);if(w>mx)mx=w;const z=iZ>=0?num(c[iZ]):null;if(z!=null)zone[z]=(zone[z]||0)+1;const cd=iC>=0?num(c[iC]):null;if(cd>0){cad+=cd;cadN++;}}
+  let np=nm(meta["Normalized Power"]);if(np==null&&pw.length>=30){let s4=0,n4=0,acc=0;const q=[];for(const w of pw){q.push(w);acc+=w;if(q.length>30)acc-=q.shift();if(q.length===30){s4+=Math.pow(acc/30,4);n4++;}}np=n4?Math.round(Math.pow(s4/n4,0.25)):null;}
+  let avg=nm(meta["Ø Leistung (bewegt)"]);if(avg==null)avg=mov?Math.round(J/mov):null;if(np==null)np=avg;
+  const movH=nm(meta["Bewegte Zeit"]);if(movH!=null)mov=movH;
+  let ftp=nm(meta["FTP"]);if(ftp==null){const prev=allPower().filter(p=>num(p.ftp_w)>0);if(prev.length)ftp=num(prev[prev.length-1].ftp_w);}
+  const IF=ftp&&np?+(np/ftp).toFixed(3):null;const tss=ftp&&np&&mov?+((mov*np*(np/ftp))/(ftp*3600)*100).toFixed(1):null;
+  return {source_file:filename,start:meta["Start"]||"",device:meta["Gerät"]||null,mode:meta["Modus"]||null,ftp_w:ftp,moving_s:mov,avg_power_w:avg,np_w:np,max_power_w:mx||null,work_kj:+(J/1000).toFixed(1),intensity_factor:IF,tss,cadence_rpm:cadN?Math.round(cad/cadN):null,time_in_zone_s:zone,local:true};}
+async function importPowerFiles(files){let ok=0,dup=0;const errs=[];const known=new Set(allPower().map(p=>p.source_file||p.start));
+  for(const f of files){try{const r=parsePowerCsv(await f.text(),f.name);r.start=normStart(r);if(known.has(r.source_file)||known.has(r.start)){dup++;continue;}POWER_LOCAL.push(r);known.add(r.source_file);ok++;}catch(e){errs.push(f.name+": "+e.message);}}
+  powerLocalSave();_apCache=null;
+  if(!DATA){DATA={series:{},_points:{},fileName:"Powermeter",uploadedAt:Date.now(),strength:null,polar:null,power:null,est:null};METRICS.forEach(m=>DATA._points[m.id]=[]);}
+  refreshSeries();saveData();render();
+  alert(`${ok} Fahrt${ok===1?"":"en"} importiert`+(dup?`, ${dup} schon vorhanden`:"")+(errs.length?`\n\nNicht lesbar:\n${errs.slice(0,5).join("\n")}`:""));}
+function powerSheet(wb){if(!POWER_LOCAL.length)return;const H=["Start","Datei","Gerät","Bewegt (min)","Ø W","NP (W)","Max (W)","Arbeit (kJ)","FTP","IF","TSS","Kadenz"];
+  const rows=[H].concat(POWER_LOCAL.map(p=>[p.start,p.source_file,p.device||"",p.moving_s!=null?Math.round(p.moving_s/6)/10:"",p.avg_power_w??"",p.np_w??"",p.max_power_w??"",p.work_kj??"",p.ftp_w??"",p.intensity_factor??"",p.tss??"",p.cadence_rpm??""]));
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=H.map(()=>({wch:13}));XLSX.utils.book_append_sheet(wb,ws,"Powermeter-Fahrten");}
+function powerFromSheet(wb){const ws=wb.Sheets["Powermeter-Fahrten"];if(!ws)return;const a=XLSX.utils.sheet_to_json(ws,{defval:"",raw:true});if(!a.length)return;
+  const have=new Set(POWER_LOCAL.map(p=>p.source_file||p.start));let n=0;
+  a.forEach(r=>{const f=String(r["Datei"]||"");const st=String(r["Start"]||"");if(!st||have.has(f||st))return;const mv=num(r["Bewegt (min)"]);
+    POWER_LOCAL.push({start:st,source_file:f||null,device:r["Gerät"]||null,moving_s:mv!=null?Math.round(mv*60):null,avg_power_w:num(r["Ø W"]),np_w:num(r["NP (W)"]),max_power_w:num(r["Max (W)"]),work_kj:num(r["Arbeit (kJ)"]),ftp_w:num(r["FTP"]),intensity_factor:num(r["IF"]),tss:num(r["TSS"]),cadence_rpm:num(r["Kadenz"]),local:true});n++;});
+  if(n){powerLocalSave();_apCache=null;}}
 function powerWeeks(){const by={};powerSessions().forEach(p=>{const d=toDate(p.start);if(!d)return;const wk=weekKey(d);(by[wk]=by[wk]||[]).push(p);});return by;}
 function powerStats(list){const o={n:list.length,sec:0,tss:0,tssN:0,kj:0,kjN:0,npW:0,npS:0,ifW:0,ifS:0,avW:0,avS:0,max:null};
   list.forEach(p=>{const t=num(p.moving_s)||0;o.sec+=t;const w=t||1;
@@ -679,12 +774,35 @@ function veloLine(wk){const pw=powerWeeks()[wk],po=veloPolar(wk);if(!pw&&!po)ret
   if(po)h+=`<div class="dimrow gesrow ausrow"><span class="dimlab">Polar</span><span class="ausvals"><b>${po.n}</b> Fahrt${po.n===1?"":"en"} · <b>${fmtMin(po.min)}</b>${po.km?` · <b>${Math.round(po.km)}</b> km`:""} · Load <b>${po.load!=null?Math.round(po.load):"–"}</b> · Ø HF <b>${po.hr!=null?Math.round(po.hr):"–"}</b></span></div>`;
   if(pw){const o=powerStats(pw);h+=`<div class="dimrow gesrow ausrow"><span class="dimlab">Leistung</span><span class="ausvals">TSS <b>${o.tss!=null?Math.round(o.tss):"–"}</b> · NP <b>${o.np!=null?Math.round(o.np)+" W":"–"}</b> · IF <b>${o.if!=null?o.if.toFixed(2):"–"}</b> · Ø <b>${o.avg!=null?Math.round(o.avg)+" W":"–"}</b> · <b>${o.kj!=null?Math.round(o.kj):"–"}</b> kJ</span></div>`;}
   return h;}
-function renderPowerSection(){const by=powerWeeks();const weeks=Object.keys(by).sort().reverse().slice(0,16);if(!weeks.length)return "";
+function renderPowerCompare(){const all=allPower();const imp=`<div class="row wrapok" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px"><button class="btn ghost" data-act="powerImport">＋ Powermeter-CSV importieren</button><span class="datmeta" style="align-self:center">${all.length} Fahrten · ${POWER_LOCAL.length} davon direkt importiert</span></div>`;
+  if(!all.length)return `<div class="grouplab">Powermeter ↔ Polar</div>${imp}<p class="datmeta">Noch keine Powermeter-Fahrten. Importiere die <i>training_….csv</i> deiner Power-App (auch mehrere auf einmal) oder hol sie über ↻ aus dem Apps Script.</p>`;
+  const M=veloRideMatches();const mp=new Map(M.map(x=>[x.p,x.s]));const used=new Set(M.map(x=>x.s));
+  const polarOnly=((DATA&&DATA.polar&&DATA.polar.sessions)||[]).filter(s=>isVeloSport(s.sport)&&!used.has(s)).length;
+  const rides=all.slice().reverse().slice(0,25);const f0=v=>v==null||!isFinite(v)?"–":Math.round(v);const f2=v=>v==null||!isFinite(v)?"–":v.toFixed(2);
+  const rowHtml=p=>{const s=mp.get(p);const np=num(p.np_w),kj=num(p.work_kj),tss=num(p.tss),mov=num(p.moving_s);
+    const ef=s&&s.hr&&np?np/s.hr:null;const kcalW=kj!=null?kj/(4.184*0.24):null;const dk=s&&s.kcal&&kcalW?(s.kcal/kcalW-1)*100:null;const lr=s&&s.load!=null&&tss?s.load/tss:null;
+    const dur=mov?mov/60:null;const dd=s&&s.min&&dur?s.min-dur:null;
+    return `<tr><td>${p.start.slice(8,10)}.${p.start.slice(5,7)}. ${p.start.slice(11,16)}</td><td class="n">${f0(np)}</td><td class="n">${s?f0(s.hr):"–"}</td><td class="n"><b>${f2(ef)}</b></td><td class="n">${f0(tss)}</td><td class="n">${s&&s.load!=null?f0(s.load):"–"}</td><td class="n">${f2(lr)}</td><td class="n">${f0(kj)}</td><td class="n">${s&&s.kcal?f0(s.kcal):"–"}</td><td class="n">${dk==null?"–":(dk>0?"+":"")+Math.round(dk)+" %"}</td><td class="n">${dur!=null?Math.round(dur):"–"}${dd!=null&&Math.abs(dd)>=3?` <span class="muted2">(${dd>0?"+":""}${Math.round(dd)})</span>`:""}</td></tr>`;};
+  // Zusammenfassung der letzten 8 Wochen
+  const lim=(()=>{const d=new Date();d.setDate(d.getDate()-56);return d.toISOString().slice(0,10);})();const rec=M.filter(x=>x.p.start>=lim);
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const efs=rec.map(({p,s})=>num(p.np_w)&&s.hr?num(p.np_w)/s.hr:null).filter(v=>v!=null);
+  const dks=rec.map(({p,s})=>s.kcal&&num(p.work_kj)?(s.kcal/(num(p.work_kj)/(4.184*0.24))-1)*100:null).filter(v=>v!=null);
+  const lrs=rec.map(({p,s})=>s.load!=null&&num(p.tss)?s.load/num(p.tss):null).filter(v=>v!=null);
+  const efAll=M.map(({p,s})=>num(p.np_w)&&s.hr?num(p.np_w)/s.hr:null).filter(v=>v!=null);const efTrend=efAll.length>=6?(mean(efAll.slice(-3))/mean(efAll.slice(-8,-3))-1)*100:null;
+  const sum=`<div class="wkcard past" style="padding:12px 14px"><div class="dimrow gesrow ausrow"><span class="dimlab">Zuordnung</span><span class="ausvals"><b>${M.length}</b> von ${all.length} Powermeter-Fahrten mit Polar-Einheit${polarOnly?` · ${polarOnly} Polar-Fahrt${polarOnly===1?"":"en"} ohne Wattmessung`:""}</span></div>
+    <div class="dimrow gesrow ausrow"><span class="dimlab">Effizienz</span><span class="ausvals">EF Ø 8 Wo <b>${f2(mean(efs))}</b> W/Schlag${efTrend!=null?` · letzte 3 Fahrten <b>${efTrend>0?"+":""}${efTrend.toFixed(1)} %</b> zu den 5 davor`:""}</span></div>
+    <div class="dimrow gesrow ausrow"><span class="dimlab">Kalorien</span><span class="ausvals">Polar schätzt im Schnitt <b>${dks.length?(mean(dks)>0?"+":"")+Math.round(mean(dks))+" %":"–"}</b> gegenüber dem Wattwert</span></div>
+    <div class="dimrow gesrow ausrow"><span class="dimlab">Last</span><span class="ausvals">Cardio Load ÷ TSS Ø <b>${f2(mean(lrs))}</b></span></div></div>`;
+  return `<div class="grouplab">Powermeter ↔ Polar · je Fahrt</div>${imp}${sum}
+    <div class="wkcard past"><div class="auswrap"><table class="austab"><thead><tr><th>Fahrt</th><th class="n">NP</th><th class="n">Ø HF</th><th class="n">EF</th><th class="n">TSS</th><th class="n">Load</th><th class="n">Load÷TSS</th><th class="n">kJ</th><th class="n">kcal</th><th class="n">kcal Δ</th><th class="n">min</th></tr></thead><tbody>${rides.map(rowHtml).join("")}</tbody></table></div></div>
+    <p class="datmeta"><b>EF</b> = NP ÷ Ø HF (Polar): steigt bei gleicher Belastung, wenn die aerobe Fitness besser wird – an Hitze-, Müdigkeits- oder Krankheitstagen sinkt er. <b>kcal Δ</b> = Polar-Kalorien gegenüber dem aus der Arbeit gerechneten Verbrauch (kJ ÷ 4,184 ÷ 24 % Wirkungsgrad ≈ kJ). Liegt Polar dauerhaft deutlich darüber oder darunter, stimmen meist HFmax/VO₂max-Angaben in Polar Flow nicht. <b>Load÷TSS</b>: wie die herzfrequenzbasierte Polar-Last die Wattlast abbildet – steigt der Wert bei gleicher TSS, war die Fahrt für den Körper teurer. <b>min</b> = bewegte Zeit laut Powermeter (in Klammern: Polar länger/kürzer). Zuordnung: gleicher Tag, Startzeit ±30 min (Einheiten aus der Sync-Datei ±60 min, weil dort nur das Ende steht; kJ dort aus Ø Watt × Dauer).</p>`;}
+function renderPowerSection(){const by=powerWeeks();const weeks=Object.keys(by).sort().reverse().slice(0,16);if(!weeks.length)return renderPowerCompare();
   const cur=weekKey(new Date());
-  return `<div class="grouplab">Velo-Leistung (Powermeter)</div><div class="wkcard past"><div class="auswrap"><table class="austab"><thead><tr><th>Woche</th><th class="n">TSS</th><th class="n">NP</th><th class="n">IF</th><th class="n">Arbeit</th><th class="n">Ø W</th><th class="n">Einh.</th><th class="n">Zeit</th></tr></thead><tbody>
+  return renderPowerCompare()+`<div class="grouplab">Velo-Leistung (Powermeter) je Woche</div><div class="wkcard past"><div class="auswrap"><table class="austab"><thead><tr><th>Woche</th><th class="n">TSS</th><th class="n">NP</th><th class="n">IF</th><th class="n">Arbeit</th><th class="n">Ø W</th><th class="n">Einh.</th><th class="n">Zeit</th></tr></thead><tbody>
     ${weeks.map(wk=>{const o=powerStats(by[wk]);return `<tr class="${wk===cur?"tot":""}"><td>KW ${isoWeekNo(wk)}</td><td class="n">${o.tss!=null?Math.round(o.tss):"–"}</td><td class="n">${o.np!=null?Math.round(o.np):"–"}</td><td class="n">${o.if!=null?o.if.toFixed(2):"–"}</td><td class="n">${o.kj!=null?Math.round(o.kj)+" kJ":"–"}</td><td class="n">${o.avg!=null?Math.round(o.avg):"–"}</td><td class="n">${o.n}</td><td class="n">${fmtMin(o.min)}</td></tr>`;}).join("")}
     </tbody></table></div></div>
-    <p class="datmeta">TSS und Arbeit = Summe der Woche · NP, IF und Ø Leistung = Mittel der Einheiten, gewichtet mit der Fahrzeit · Werte aus deiner Powermeter-Auswertung im Apps Script (FTP dort hinterlegt).</p>`;}
+    <p class="datmeta">TSS und Arbeit = Summe der Woche · NP, IF und Ø Leistung = Mittel der Einheiten, gewichtet mit der Fahrzeit · Werte aus der Power-App (Apps Script oder direkt importiert; FTP aus der Datei).</p>`;}
 /* =====================================================================
    MAKRO-EBENE — Blöcke je Teilbereich im Halbmonats-Raster
    Einheit u = Halbmonat (u = Jahr*24 + Monat*2 + (Tag≥16?1:0)). Block = {id,u0,len,phase,note}.
@@ -1040,6 +1158,8 @@ function renderSport(mode,target){
       <div class="ctrl"><span class="cl">Schnitt über (Wochen)</span>
         <select class="numsel" id="selAvg">${[3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${settings.avgWindow===n?"selected":""}>Ø ${n}</option>`).join("")}</select></div>
     </div></div>`;
+  if(RV_SPORT[mode]&&!target){h=h.replace('<div class="ctrls">',`<div class="ctrls"><div class="ctrl"><span class="cl">Ansicht</span><div class="seg"><button data-rvview="weeks" aria-pressed="${settings.rvView!=="review"}">Wochen</button><button data-rvview="review" aria-pressed="${settings.rvView==="review"}">Rückblick</button></div></div>`);
+    if(settings.rvView==="review"){$("#sportView").innerHTML=h+viewSessReview(mode);return;}}
   if(ctx.kraft&&(!DATA||!DATA.strength))h+=`<div class="hint">Kein Krafttraining geladen — lade tracking.xlsx (Ordner oder „Daten laden“), dann erscheinen hier Ist-Werte je Kategorie.</div>`;
   else if(!ctx.kraft&&!DATA)h+=`<div class="hint">Kein Export geladen — du kannst Phasen planen, aber Ist-Werte zur Bewertung fehlen. <b style="color:var(--recovery);cursor:pointer" id="inlineLoad">Daten laden</b>.</div>`;
   h+=legendLine(false);
@@ -1093,7 +1213,7 @@ const btSel=wk=>(balTagCfg(),settings.balWeekTags[wk]||[]);
 const btUid=()=>"bt"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const btF1=x=>(Math.round(x*10)/10).toString().replace(".",",");
 /* Werte einzeln bewerten: Wochenwert + Abweichung zum Ø als Referenz, Vorschlag je Wert aus der Abweichung */
-const BAL_VAL_IDS=["hrv","ruhehf","bb","ans","schlaf","schlafd","cmj","jump","griff","kraftfrisch","gewicht","ef"];
+const BAL_VAL_IDS=["hrv","ruhehf","hfmin","atem","bb","ans","tiefp","remp","schlaf","schlafd","cmj","jump","griffabs","griff","kraftfrisch","gewicht","ef"];
 function balValCfg(){if(!settings.balValRatings||typeof settings.balValRatings!=="object")settings.balValRatings={};if(!(+settings.balValW>0))settings.balValW=2;return settings.balValRatings;}
 function balValRef(m,wk){const s=series(m.id);const cur=s.find(x=>x.wk===wk);const prior=s.filter(x=>x.wk<wk&&x.value!=null).slice(-settings.avgWindow);
   const avg=prior.length?prior.reduce((a,x)=>a+x.value,0)/prior.length:null;return {v:cur?cur.value:null,avg,d:cur&&avg!=null?cur.value-avg:null};}
@@ -1289,11 +1409,12 @@ function applyTrainingWb(wb,fileName){const ex=extract(wb);const prev=(DATA&&DAT
   /* Zusammenführen: Eine Datei ersetzt nur die Kennzahlen, die sie selbst liefert (Polar ≠ Tracking). */
   METRICS.forEach(m=>{const fresh=(ex._points[m.id]||[]).map(p=>p.hours!=null?{d:p.d.toISOString(),load:p.load,hours:p.hours}:{d:p.d.toISOString(),value:p.value});const src={hrv:["Nightly Recharge"],ruhehf:["Nightly Recharge"],ans:["Nightly Recharge"],schlaf:["Nightly Recharge"],schlafd:["Nightly Recharge"],endvol:["Polar Training"],endhr:["Polar Training"],griff:["Kraftmessung","Griffkraft"],jump:["Kraftmessung","Sprung"],klv:["Klettern-Sessions","Sessions"],kli:["Klettern-Sessions","Sessions"],kbv:["Kickbox-Sessions","Sessions"],kbi:["Kickbox-Sessions","Sessions"],aerob:["Polar Training"],veloint:["Polar Training"],gewicht:["Gewicht"]}[m.id]||[];
     const owns=src.some(n=>!!wb.Sheets[n]);
-    if((m.id==="jump"||m.id==="cmj")&&fresh.length){const by={};(prev[m.id]||[]).forEach(p=>by[p.d.slice(0,10)]=p);fresh.forEach(p=>by[p.d.slice(0,10)]=p);pts[m.id]=Object.keys(by).sort().map(k=>by[k]);return;}
+    if((m.id==="jump"||m.id==="cmj"||m.id==="jumpside")&&fresh.length){const by={};(prev[m.id]||[]).forEach(p=>by[p.d.slice(0,10)]=p);fresh.forEach(p=>by[p.d.slice(0,10)]=p);pts[m.id]=Object.keys(by).sort().map(k=>by[k]);return;}
     pts[m.id]=(owns||fresh.length)?fresh:(prev[m.id]||[]);});
   const names=((DATA&&DATA.fileName)||"").split(" + ").filter(n=>n&&n!==fileName);names.push(fileName);
   const polar=ex.polar||((DATA&&DATA.polar)?DATA.polar:null);const power=ex.power||((DATA&&DATA.power)?DATA.power:null);const est=ex.est||((DATA&&DATA.est)?DATA.est:null);
-  DATA={series:{},_points:pts,fileName:names.join(" + "),uploadedAt:Date.now(),strength:(DATA&&DATA.strength)?DATA.strength:null,polar,power,est};
+  const sessNotes=wb.Sheets["Sessions"]?sessNotesFromWb(wb):((DATA&&DATA.sessNotes)||null);
+  DATA={series:{},_points:pts,fileName:names.join(" + "),uploadedAt:Date.now(),strength:(DATA&&DATA.strength)?DATA.strength:null,polar,power,est,powerSync:(DATA&&DATA.powerSync)||null,sessNotes};
   if(wb.Sheets["Kraft-Sätze"]){const st=strengthFromTracking(wb);if(st.strLog.length)applyStrengthState(st,fileName);}
   if(wb.Sheets["Ziele-Notizen"])LAST_NOTE_STATS=applyTrackingNotes(wb);
   refreshSeries();saveData();}
@@ -1512,6 +1633,8 @@ function buildMappeWb(){
   buildKraftSheet(wb);buildBereichSheet(wb,"ausdauer","Ausdauer-Plan");buildMakroSheet(wb);buildMkPhaseSheet(wb);buildAusdauerSheet(wb);buildVeloLeistungSheet(wb);buildSignalSheet(wb);buildBalanceSheet(wb);
   buildPhasenSheet(wb);buildSkalaSheet(wb);buildKraftUebungenSheet(wb);buildEinstellungenSheet(wb);
   try{garminSheet(wb);}catch(e){console.warn(e);}
+  try{powerSheet(wb);}catch(e){console.warn(e);}
+  try{rvSheet(wb);}catch(e){console.warn(e);}
   return wb;
 }
 function exportXlsx(){const out=XLSX.write(buildMappeWb(),{bookType:"xlsx",type:"array"});downloadBlob(out,"signalpult-mappe-"+today()+".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
@@ -1593,7 +1716,7 @@ function _setPhase(dc,wk,pp,pe){pp=(pp||"").toString().trim();pe=(pe||"").toStri
 function _parseBereich(rows,key){const hr=_findHeader(rows,"Woche (Montag)");if(hr<0)return;const H=rows[hr],wi=_colIdx(H,"Woche (Montag)"),vpp=_colIdx(H,"Vol Plan-Phase"),vpe=_colIdx(H,"Vol Ist-Phase"),ipp=_colIdx(H,"Int Plan-Phase"),ipe=_colIdx(H,"Int Ist-Phase"),vni=_colIdx(H,"Vol Notiz"),ini=_colIdx(H,"Int Notiz");if(wi<0)return;for(let i=hr+1;i<rows.length;i++){const wk=normWk(rows[i][wi]);if(!wk)continue;const vdc=dimCfg(key,"vol"),idc=dimCfg(key,"int");_setPhase(vdc,wk,rows[i][vpp],rows[i][vpe]);_setPhase(idc,wk,rows[i][ipp],rows[i][ipe]);_setNote(vdc,wk,vni>=0?rows[i][vni]:"");_setNote(idc,wk,ini>=0?rows[i][ini]:"");}}
 function _setNote(dc,wk,c){c=(c||"").toString().trim();if(c)dc.comment[wk]=c;else delete dc.comment[wk];}
 function importXlsx(file){const fr=new FileReader();fr.onload=e=>{let wb;try{wb=XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:true});}catch(_){alert("Excel nicht lesbar.");return;}importMappeWb(wb,false);};fr.readAsArrayBuffer(file);}
-function importMappeWb(wb,silent){try{garminFromSheet(wb);}catch(e){console.warn(e);}
+function importMappeWb(wb,silent){try{garminFromSheet(wb);}catch(e){console.warn(e);}try{rvFromSheet(wb);}catch(e){console.warn(e);}try{powerFromSheet(wb);}catch(e){console.warn(e);}
   const S=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:""}):null;
   const known=["Gesamt","Klettern","Velo","Kickbox","Kraft","Phasen","Balance","Skala","Einstellungen","Kraft-Übungen"];
   if(!wb.SheetNames.some(n=>known.includes(n))){if(!silent)alert("Das ist keine Signalpult-Excel-Mappe (erwartete Blätter fehlen).");return false;}
@@ -1676,10 +1799,11 @@ function navOrder(){const sports=SPORT_ORDER.slice().sort((a,b)=>(settings.gesam
 /* ===== Navigation in zwei Ebenen =====
    Planung (Makro) · Ist-Soll Gesamt · Erholung (Unterreiter) · Training (Unterreiter je Sportart) */
 const ERH_AREAS=[
-  {m:"erh_herz",l:"Herz & Nerven",title:"Herz & Nervensystem",sub:"HRV, Ruhe-HF und Body Battery je Woche (Garmin; ältere Wochen Polar mit ANS-Charge)",ids:["hrv","ruhehf","bb","ans"]},
-  {m:"erh_schlaf",l:"Schlaf",title:"Schlaf",sub:"Schlaf-Score und Schlafdauer je Woche",ids:["schlaf","schlafd"]},
-  {m:"erh_sprung",l:"Sprung",title:"Sprung",sub:"Sprunghöhe (CMJ) und Seitenvergleich je Woche – neuromuskuläre Frische",ids:["cmj","jump"]},
-  {m:"erh_griff",l:"Griff",title:"Griff",sub:"Griffkraft-Symmetrie (LSI) je Woche",ids:["griff"]},
+  {m:"erh_herz",l:"Herz & Nerven",title:"Herz & Nervensystem",sub:"HRV, Ruhepuls, tiefster Puls, Atemfrequenz und Body Battery je Woche (Garmin; ältere Wochen Polar mit ANS-Charge)",ids:["hrv","ruhehf","hfmin","atem","bb","ans"]},
+  {m:"erh_schlaf",l:"Schlaf",title:"Schlaf",sub:"Schlaf-Score, Schlafdauer und Anteil der Schlafphasen (Tief, REM, Leicht) je Woche",ids:["schlaf","schlafd","tiefp","remp","leichtp"]},
+  {m:"erh_sprung",l:"Sprung",title:"Sprung",sub:"Sprunghöhe (CMJ) und Seitenvergleich je Woche – neuromuskuläre Frische",ids:["cmj","jump","jumpside"]},
+  {m:"erh_griff",l:"Griff",title:"Griff",sub:"Griffkraft absolut (Ø links/rechts) und Symmetrie (LSI) je Woche",ids:["griffabs","griff","griffside"]},
+  {m:"erh_sg",l:"Sprung ↔ Griff",title:"Sprung ↔ Griff",sub:"Absolutwerte und Symmetrie beider Tests, dazu je ein Verhältnis Sprung : Griff. Über 1 = zugunsten Sprung, unter 1 = zugunsten Griff. Das absolute Verhältnis vergleicht beide in % deiner eigenen Bestleistung, weil cm und kg sonst nicht vergleichbar sind.",ids:["cmj","jump","griffabs","griff","symratio","absratio"]},
   {m:"erh_kraft",l:"Kraft-Frische",title:"Kraft-Frische",sub:"RPE im Verhältnis zum geschätzten PR: e1RM aus Last, Wdh und RIR ÷ beste e1RM der 8 Wochen davor. Unter 100 % fühlt sich dieselbe Last schwerer an.",ids:["kraftfrisch"],detail:"kraft"},
   {m:"erh_gewicht",l:"Gewicht",title:"Körpergewicht",sub:"Wochenmittel aus dem Tracking – Referenzwiegungen (nüchtern, ohne Kleidung) zählen vor, wenn vorhanden",ids:["gewicht"]},
   {m:"erh_ef",l:"Velo-Effizienz",title:"Velo-Effizienz",sub:"Efficiency Factor (NP ÷ Ø HF) je Woche – steigt mit aerober Form, fällt bei Ermüdung",ids:["ef"]}];
@@ -1709,6 +1833,13 @@ function erhHead(title,sub,extra){return `<div class="viewhead"><div><h2>${esc(t
   <div class="ctrls">${extra||""}<div class="ctrl"><span class="cl">Schnitt über (Wochen)</span><select class="numsel" id="selAvg">${[3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${settings.avgWindow===n?"selected":""}>Ø ${n}</option>`).join("")}</select></div></div></div>`;}
 function erhWeekLoop(fn,after){const cur=weekKey(new Date());let h="",lastG=null;erhWeeks().forEach(wk=>{const rel=wk===cur?"current":"past";const g=rel==="current"?"Diese Woche":"Vergangene Wochen · bewerten";
     if(g!==lastG){h+=`<div class="grouplab">${g}</div>`;lastG=g;}h+=fn(wk,rel);if(rel==="current"&&after)h+=after;});return h;}
+function sgVerdict(wk){const S=(DATA&&DATA.series)||{};const at=id=>{const x=(S[id]||[]).find(y=>y.wk===wk);return x?x.value:null;};
+  const sp=at("cmjpb"),gp=at("griffpb"),js=at("jumpside"),gs=at("griffside");const parts=[];
+  if(sp!=null&&gp!=null){const d=sp-gp;parts.push(Math.abs(d)<2?`<b>Sprung und Griff gleich hoch</b> (${Math.round(sp)} % / ${Math.round(gp)} % deiner Bestleistung)`:`<b>${d>0?"Sprung":"Griff"} liegt höher</b>: Sprung ${Math.round(sp)} %, Griff ${Math.round(gp)} % deiner Bestleistung (${Math.abs(Math.round(d))} Punkte)`);}
+  else if(sp!=null||gp!=null)parts.push(`Diese Woche nur ${sp!=null?"Sprung":"Griff"} gemessen (${Math.round(sp!=null?sp:gp)} % Bestwert)`);
+  const side=(v,n)=>v==null?null:Math.abs(v)<3?`${n}: beide Seiten gleich`:`${n}: <b>${v>0?"rechts":"links"}</b> ${Math.abs(Math.round(v))} % stärker`;
+  const sd=[side(js,"Sprung"),side(gs,"Griff")].filter(Boolean);if(sd.length)parts.push(sd.join(" · "));
+  return parts.length?`<div class="kfdet"><div class="kfrow" style="display:block">${parts.join("<br>")}</div></div>`:"";}
 function renderErh(mode){const fk=focusKey();let h="";
   if(mode==="erh_lr"){
     h+=erhHead("Load : Recovery","Dein Wochenurteil – Werte einzeln bewerten und Tags wählen, daraus kommt der Vorschlag (blau). Wahl per Antippen.");
@@ -1725,9 +1856,9 @@ function renderErh(mode){const fk=focusKey();let h="";
     const cards=`<div class="grouplab">Verlauf &amp; Abweichung (Fokuswoche ${isoWeekNo(fk)})</div><div class="cardgrid">${ms.map(m=>sigCard(m,fk)).join("")}</div>`;
     h+=erhWeekLoop((wk,rel)=>{const done=!!dimCfg(key,"all").done[wk];
       const rows=ms.map(m=>{const x=erhWeekVal(m,wk);const cls=x.d==null?"d-none":deltaClass(m,Math.round(x.d*10)/10);
-        return `<div class="dimrow erhrow"><span class="dimlab">${esc(m.label)}</span><span class="erhv mono">${x.v!=null?fmtNum(x.v)+(m.unit||""):"–"}</span><span class="erhd mono ${cls}" title="Abweichung zum Ø der ${settings.avgWindow} Wochen davor">${x.d!=null?fmtDelta(x.d)+" zu Ø"+settings.avgWindow:""}</span></div>`;}).join("");
-      const det=A.detail==="kraft"&&DATA&&DATA.kraftFrische&&DATA.kraftFrische[wk]?`<div class="kfdet">${DATA.kraftFrische[wk].map(o=>`<div class="kfrow"><span>${esc(o.name)}</span><span class="mono">${Math.round(o.pct)} %e1RM · RPE ${fmtNum(o.rpe)} → <b>${Math.round(o.ratio)} %</b></span></div>`).join("")}</div>`:"";
-      return `<div class="wkcard ${rel}${done?" is-done":""}" data-wk="${wk}"><div class="wkhd"><span class="wn">Woche ${isoWeekNo(wk)}</span><span class="wr">${fmtRange(wk)}</span>${rel==="current"?'<span class="tag current">läuft</span>':'<span class="tag past">vergangen</span>'}${doneChk(key,"all",wk)}</div>${rows}${det}${cmtInput(key,"all",wk)}</div>`;},cards);
+        return `<div class="dimrow erhrow"><span class="dimlab">${esc(m.label)}</span><span class="erhv mono">${m.ratio?fmtRatio(x.v):x.v!=null?fmtNum(x.v)+(m.unit||""):"–"}</span><span class="erhd mono ${cls}" title="Abweichung zum Ø der ${settings.avgWindow} Wochen davor">${x.d!=null?fmtDelta(x.d)+" zu Ø"+settings.avgWindow:""}</span></div>`;}).join("");
+      const det=A.detail==="sg"?sgVerdict(wk):A.detail==="kraft"&&DATA&&DATA.kraftFrische&&DATA.kraftFrische[wk]?`<div class="kfdet">${DATA.kraftFrische[wk].map(o=>`<div class="kfrow"><span>${esc(o.name)}</span><span class="mono">${Math.round(o.pct)} %e1RM · RPE ${fmtNum(o.rpe)} → <b>${Math.round(o.ratio)} %</b></span></div>`).join("")}</div>`:"";
+      return `<div class="wkcard ${rel}${done?" is-done":""}" data-wk="${wk}"><div class="wkhd"><span class="wn">Woche ${isoWeekNo(wk)}</span><span class="wr">${fmtRange(wk)}</span>${rel==="current"?'<span class="tag current">läuft</span>':'<span class="tag past">vergangen</span>'}${doneChk(key,"all",wk)}</div>${A.detail==="sg"?det+rows:rows+det}${cmtInput(key,"all",wk)}</div>`;},cards);
   }
   h+=`<footer class="legend"><b>Erholung je Bereich.</b> Wochenwert und Abweichung zum Schnitt der Wochen davor (Pfeilfarbe: besser / schlechter). Notiz und Häkchen „bewertet“ wie bei den Training-Aspekten.</footer>`;
   $("#erhView").innerHTML=h;}
@@ -2100,6 +2231,83 @@ var LINK = (function(){
   };
 })();
 
+
+/* =====================================================================
+   TRAINING ▸ KLETTERN/KICKBOX ▸ RÜCKBLICK
+   Notizen und Reflexionsantworten aus dem Tracking (Blätter „Sessions“ +
+   „Technik-Reflexion“), gebündelt nach Woche/Monat/Quartal, gegliedert nach Frage.
+   „Daraus für das Training“ schreibt die Planung (Blatt „Session-Rückblick“) – das Tracking zeigt es beim Erfassen.
+   ===================================================================== */
+const RV_SPORT={klettern:{re:/kletter|boulder/i,label:"Klettern"},kickbox:{re:/kick|box/i,label:"Kickbox"}};
+const RV_PER=[["week","Wochen"],["month","Monate"],["quarter","Quartale"],["all","Alles"]];
+const RV_MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+function rvIso(v){const d=toDate(v);if(!d)return null;return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);}
+function sessNotesFromWb(wb){const by={};const out=[];
+  sheetRows(wb,"Sessions").forEach(r=>{const d=rvIso(r["Datum"]);if(!d)return;const id=String(r["ID"]||"").trim()||("s"+out.length);
+    const o={id,date:d,sport:String(r["Sportart"]||""),int:num(r["Intensität"]),vol:num(r["Volumen"]),tags:String(r["Fokus-Tags"]||"").split(/[;,]/).map(x=>x.trim().replace(/^#/,"")).filter(Boolean),note:String(r["Fokus-Notiz"]||"").trim(),tech:[]};out.push(o);by[id]=o;});
+  sheetRows(wb,"Technik-Reflexion").forEach(r=>{const o=by[String(r["Session-ID"]||"").trim()];const a=String(r["Antwort"]||"").trim();if(!o||!a)return;o.tech.push({qid:String(r["Frage-ID"]||"").trim()||String(r["Frage"]||""),q:String(r["Frage"]||"").trim(),a});});
+  return out;}
+const RV_KEY="signalpult.sessReviews";
+let RV_LIST=(()=>{try{const a=JSON.parse(localStorage.getItem(RV_KEY)||"[]");return Array.isArray(a)?a:[];}catch(_){return [];}})();
+function rvSave(){try{localStorage.setItem(RV_KEY,JSON.stringify(RV_LIST));}catch(_){}planDirty=true;try{LINK.changed();}catch(_){}}
+function rvKey(per,iso){if(per==="week")return weekKey(new Date(iso+"T12:00:00Z"));const y=iso.slice(0,4),m=+iso.slice(5,7);if(per==="month")return y+"-"+iso.slice(5,7);if(per==="quarter")return y+"-Q"+(Math.floor((m-1)/3)+1);return "all";}
+function rvLabel(per,k){if(per==="week")return "Woche "+isoWeekNo(k)+" · "+fmtRange(k);if(per==="month")return RV_MON[+k.slice(5,7)-1]+" "+k.slice(0,4);if(per==="quarter")return k.slice(5)+" "+k.slice(0,4);return "Alle Sessions";}
+const RV_STOP=new Set("der die das und oder aber nicht noch auch mit ohne bei beim für von vom zum zur im in am an auf aus ein eine einen einem einer eines ist war sind waren wird werden habe hat hatte haben ich mich mir mein meine wir es er sie man zu als wie so sehr mehr weniger gut besser schlecht etwas mal immer wieder heute dann wenn weil dass da hier dort nur schon ganz viel viele nach vor über unter durch gegen um bis ja nein kein keine keinen eher wurde gemacht machen".split(" "));
+function rvThemes(texts,max){const cnt={};texts.forEach(t=>{const seen=new Set();String(t||"").toLowerCase().replace(/[^a-zäöüß0-9\- ]/g," ").split(/\s+/).forEach(w=>{w=w.replace(/^-+|-+$/g,"");if(w.length<4||RV_STOP.has(w)||/^\d+$/.test(w)||seen.has(w))return;seen.add(w);cnt[w]=(cnt[w]||0)+1;});});
+  return Object.keys(cnt).filter(w=>cnt[w]>=2).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b,"de")).slice(0,max||8).map(w=>[w,cnt[w]]);}
+function rvOf(sp,per,k){return RV_LIST.find(r=>r.sp===sp&&r.per===per&&r.k===k);}
+function viewSessReview(mode){const S=RV_SPORT[mode];const per=settings.rvPer||"month";const N=settings.rvN||4;
+  const all=((DATA&&DATA.sessNotes)||[]).filter(x=>S.re.test(x.sport));
+  const tags=[...new Set(all.flatMap(x=>x.tags))].sort((a,b)=>a.localeCompare(b,"de"));const tag=tags.includes(settings.rvTag)?settings.rvTag:null;
+  const list=tag?all.filter(x=>x.tags.includes(tag)):all;
+  let h=`<div class="rvbar">${RV_PER.map(([k,l])=>`<button data-rvper="${k}" aria-pressed="${per===k}">${l}</button>`).join("")}</div>`;
+  if(tags.length)h+=`<div class="rvbar"><button data-rvtag="" aria-pressed="${!tag}">alle</button>${tags.map(t=>`<button data-rvtag="${esc(t)}" aria-pressed="${tag===t}">#${esc(t)}</button>`).join("")}</div>`;
+  if(!all.length)return h+`<div class="hint">Noch keine ${S.label}-Sessions mit Reflexion. Sie kommen aus dem Tracking (Blätter „Sessions“ und „Technik-Reflexion“), sobald die Planungsmappe bzw. tracking.xlsx geladen ist.</div>`;
+  const groups={};list.forEach(x=>{const k=rvKey(per,x.date);(groups[k]=groups[k]||[]).push(x);});
+  const keys=Object.keys(groups).sort().reverse();const shown=per==="all"?keys:keys.slice(0,N);const curK=rvKey(per,rvIso(new Date()));const open=settings.rvOpen||{};
+  h+=shown.map((k,ix)=>{const L=groups[k].slice().sort((a,b)=>a.date<b.date?-1:1);const fd=d=>{const x=new Date(d+"T12:00:00Z");return x.getUTCDate()+". "+MONTHS[x.getUTCMonth()];};
+    const avg=a=>{a=a.filter(v=>v!=null);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):"–";};
+    const tc={};L.forEach(x=>x.tags.forEach(t=>tc[t]=(tc[t]||0)+1));const topT=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).slice(0,5);
+    const qs={},qord=[];L.slice().reverse().forEach(x=>x.tech.forEach(t=>{if(!qs[t.qid]){qs[t.qid]={q:t.q,items:[]};qord.push(t.qid);}}));
+    L.forEach(x=>x.tech.forEach(t=>qs[t.qid].items.push({d:x.date,a:t.a})));
+    const notes=L.filter(x=>x.note).map(x=>({d:x.date,a:x.note}));
+    const ans=items=>items.map(it=>`<div class="rva"><span class="d">${fd(it.d)}</span><span class="tx">${esc(it.a)}</span></div>`).join("");
+    const themes=rvThemes([].concat(...qord.map(id=>qs[id].items.map(i=>i.a)),notes.map(n=>n.a)),10);
+    const ok=mode+"|"+per+"|"+k;const isOpen=open[ok]!=null?!!open[ok]:(k===curK||ix===0);
+    const conc=rvOf(mode,per,k);const pk=keys[keys.indexOf(k)+1];const prev=pk?rvOf(mode,per,pk):null;
+    return `<div class="wkcard ${k===curK?"current":"past"}"><div class="wkhd"><span class="wn">${rvLabel(per,k)}</span><span class="wr" style="flex:1"></span><button class="btn ghost" style="min-height:30px;padding:0 10px" data-rvopen="${esc(ok)}" data-rvstate="${isOpen?1:0}">${isOpen?"zuklappen":"aufklappen"}</button></div>
+      <div class="rvstats"><span><b>${L.length}</b> Session${L.length===1?"":"s"}</span><span>Ø Int ${avg(L.map(x=>x.int))} · Ø Vol ${avg(L.map(x=>x.vol))}</span>${topT.length?`<span>${topT.map(t=>"#"+esc(t)+(tc[t]>1?" ×"+tc[t]:"")).join(" ")}</span>`:""}</div>
+      ${themes.length?`<div class="rvthemes" title="Wörter, die in mehreren Antworten vorkommen">${themes.map(([w,n])=>`<span>${esc(w)} ×${n}</span>`).join("")}</div>`:""}
+      ${isOpen?`${qord.map(id=>`<div class="rvq"><h4>${esc(qs[id].q)} <span class="muted2" style="font-weight:400">· ${qs[id].items.length}</span></h4>${ans(qs[id].items)}</div>`).join("")}
+        ${notes.length?`<div class="rvq"><h4>Notizen <span class="muted2" style="font-weight:400">· ${notes.length}</span></h4>${ans(notes)}</div>`:""}
+        ${!qord.length&&!notes.length?`<p class="muted2" style="margin:10px 0 0;font-size:13px">Keine Reflexionsantworten oder Notizen in diesem Zeitraum.</p>`:""}
+        ${prev?`<div class="rvq"><h4>Vorsatz aus dem Zeitraum davor</h4><div class="rva"><span class="d">${esc(rvLabel(per,prev.k).replace(/ · .*/,""))}</span><span class="tx">${esc(prev.text)}</span></div></div>`:""}`:""}
+      <div class="rvconc"><div class="lab">Daraus für das Training</div><textarea data-rvconc="${esc(mode+"|"+per+"|"+k)}" placeholder="Was nimmst du aus diesem Zeitraum für die nächsten Einheiten mit? Erscheint im Tracking beim Erfassen.">${esc(conc?conc.text:"")}</textarea></div></div>`;}).join("");
+  if(per!=="all"&&keys.length>shown.length)h+=`<button class="btn ghost" style="width:100%" data-rvmore="1">Ältere anzeigen (${keys.length-shown.length} weitere)</button>`;
+  return h;}
+document.addEventListener("click",e=>{const t=e.target&&e.target.closest?e.target.closest("[data-rvview],[data-rvper],[data-rvtag],[data-rvopen],[data-rvmore]"):null;if(!t)return;e.preventDefault();
+  if(t.dataset.rvview!=null)settings.rvView=t.dataset.rvview;
+  else if(t.dataset.rvper!=null){settings.rvPer=t.dataset.rvper;settings.rvN=4;}
+  else if(t.dataset.rvtag!=null)settings.rvTag=t.dataset.rvtag||null;
+  else if(t.dataset.rvopen!=null){settings.rvOpen=settings.rvOpen||{};settings.rvOpen[t.dataset.rvopen]=t.dataset.rvstate!=="1";}
+  else if(t.dataset.rvmore!=null)settings.rvN=(settings.rvN||4)+4;
+  saveSettings();render();});
+document.addEventListener("input",e=>{const t=e.target;if(!t||!t.dataset||t.dataset.rvconc==null)return;const [sp,per,k]=t.dataset.rvconc.split("|");const v=t.value.trim();
+  const i=RV_LIST.findIndex(r=>r.sp===sp&&r.per===per&&r.k===k);const td=rvIso(new Date());
+  if(!v){if(i>=0)RV_LIST.splice(i,1);}else if(i>=0){RV_LIST[i].text=v;RV_LIST[i].updated=td;}else RV_LIST.push({sp,per,k,text:v,updated:td});
+  clearTimeout(rvSave._t);rvSave._t=setTimeout(rvSave,500);});
+/* Blatt „Session-Rückblick“ (Planung schreibt, Tracking liest) */
+const RV_PERN={week:"Woche",month:"Monat",quarter:"Quartal",all:"Alles"};
+function rvSheet(wb){const H=["Sportart","Bereich-Key","Zeitraum-Art","Zeitraum","Bezeichnung","Von","Bis","Daraus für das Training","Aktualisiert"];
+  const span=(per,k)=>{if(per==="week")return [k,isoAddDays(k,6)];if(per==="month"){const y=+k.slice(0,4),m=+k.slice(5,7);return [k+"-01",new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)];}
+    if(per==="quarter"){const y=+k.slice(0,4),q=+k.slice(6);const a=new Date(Date.UTC(y,(q-1)*3,1)),b=new Date(Date.UTC(y,q*3,0));return [a.toISOString().slice(0,10),b.toISOString().slice(0,10)];}return ["",""];};
+  const rows=[H].concat(RV_LIST.slice().sort((a,b)=>(a.sp+a.per+a.k)<(b.sp+b.per+b.k)?-1:1).map(r=>{const [a,b]=span(r.per,r.k);return [RV_SPORT[r.sp]?RV_SPORT[r.sp].label:r.sp,r.sp,RV_PERN[r.per]||r.per,r.k,rvLabel(r.per,r.k),a,b,r.text,r.updated||""];}));
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:10},{wch:10},{wch:11},{wch:10},{wch:24},{wch:11},{wch:11},{wch:60},{wch:11}];XLSX.utils.book_append_sheet(wb,ws,"Session-Rückblick");}
+function isoAddDays(k,n){const d=new Date(k+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function rvFromSheet(wb){const ws=wb.Sheets["Session-Rückblick"];if(!ws)return;const P={woche:"week",monat:"month",quartal:"quarter",alles:"all"};const out=[];
+  XLSX.utils.sheet_to_json(ws,{defval:"",raw:false}).forEach(r=>{const sp=String(r["Bereich-Key"]||"").trim(),per=P[String(r["Zeitraum-Art"]||"").trim().toLowerCase()],k=String(r["Zeitraum"]||"").trim(),t=String(r["Daraus für das Training"]||"").trim();if(sp&&per&&k&&t)out.push({sp,per,k,text:t,updated:String(r["Aktualisiert"]||"")});});
+  /* lokale Einträge haben Vorrang, fehlende aus der Mappe ergänzen */
+  out.forEach(o=>{if(!rvOf(o.sp,o.per,o.k))RV_LIST.push(o);});try{localStorage.setItem(RV_KEY,JSON.stringify(RV_LIST));}catch(_){}}
 /* ---- Apps Script per Knopfdruck (Web-App doGet → runAll → training-daten.json zurück) ---- */
 const GAS={get url(){try{return localStorage.getItem("signalpult.gasUrl")||"";}catch(_){return "";}},get key(){try{return localStorage.getItem("signalpult.gasKey")||"";}catch(_){return "";}},
   get last(){try{return JSON.parse(localStorage.getItem("signalpult.gasLast")||"null");}catch(_){return null;}},busy:false};
@@ -2147,7 +2355,7 @@ function gDay(d){return (typeof d==="string"?d:new Date(d).toISOString()).slice(
 function gAddDays(k,n){const d=new Date(k+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 function gToday(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);}
 /* Garmin-Werte ersetzen Polar: ab dem ersten Garmin-Tag keine Polar-Punkte mehr für diese Kennzahlen */
-const G_MAP={hrv:"hrv",ruhehf:"rhf",schlaf:"score",schlafd:"dauer",bb:"bb"};
+const G_MAP={hrv:"hrv",ruhehf:"rhf",hfmin:"hfmin",atem:"atem",schlaf:"score",schlafd:"dauer",tiefp:"tiefp",remp:"remp",leichtp:"leichtp",bb:"bb"};
 function withGarmin(P){const days=Object.keys(GARMIN.nights||{}).sort();if(!days.length||!P)return P;const first=days[0];const out=Object.assign({},P);
   Object.keys(G_MAP).forEach(mid=>{const f=G_MAP[mid];const g=days.filter(k=>GARMIN.nights[k][f]!=null).map(k=>({d:k+"T12:00:00.000Z",value:+GARMIN.nights[k][f]}));
     const keep=(P[mid]||[]).filter(p=>gDay(p.d)<first);out[mid]=keep.concat(g);});return out;}
@@ -2176,8 +2384,12 @@ function gParseSleep(r,fallbackDate){if(!r)return null;const dto=gWalk(r,o=>type
   const date=String(dto.calendarDate||fallbackDate||"").slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
   const sec=k=>gPos(typeof dto[k]==="number"?dto[k]:null);let tot=sec("sleepTimeSeconds");const deep=sec("deepSleepSeconds"),light=sec("lightSleepSeconds"),rem=sec("remSleepSeconds");
   if(tot==null&&(deep||light||rem))tot=(deep||0)+(light||0)+(rem||0);if(tot==null)return null;
-  const sc=dto.sleepScores?gFind(dto.sleepScores,["overall"]):null;
+  const sc=dto.sleepScores?gFind(dto.sleepScores,["overall"]):null;const pc=v=>v!=null&&tot>0?Math.round(v/tot*1000)/10:null;
+  /* tiefster Puls: Minimum der Herzfrequenz-Kurve im Schlaf, sonst Garmins Feld */
+  let hfmin=null;gWalk(r,o=>Array.isArray(o.sleepHeartRate)).forEach(o=>o.sleepHeartRate.forEach(x=>{const v=x&&typeof x==="object"?x.value:Array.isArray(x)?x[1]:x;if(typeof v==="number"&&v>25&&(hfmin==null||v<hfmin))hfmin=v;}));
+  if(hfmin==null)hfmin=gPos(gFind(r,["lowestHeartRate","minHeartRate","sleepMinHeartRate"]));
   return {date,score:gPos(sc!=null?sc:gFind(dto,["overallSleepScore","sleepScore"])),dauer:Math.round(tot/360)/10,tief:deep!=null?Math.round(deep/360)/10:null,rem:rem!=null?Math.round(rem/360)/10:null,
+    leicht:light!=null?Math.round(light/360)/10:null,tiefp:pc(deep),remp:pc(rem),leichtp:pc(light),hfmin,
     hrv:gPos(gFind(r,["avgOvernightHrv"])),rhf:gPos(gFind(r,["restingHeartRate"])),atem:gPos(gFind(dto,["averageRespirationValue","avgSleepRespirationValue"])),bb:gPos(gFind(r,["bodyBatteryChange"]))};}
 function gPut(date,o){const n=GARMIN.nights[date]=GARMIN.nights[date]||{};Object.keys(o).forEach(k=>{if(k!=="date"&&o[k]!=null&&o[k]!=="")n[k]=o[k];});}
 async function gPool(items,n,fn){let i=0;const run=async()=>{while(i<items.length){const x=items[i++];await fn(x);}};await Promise.all(Array.from({length:Math.min(n,items.length)},run));}
@@ -2185,7 +2397,8 @@ function garStatus(t){const el=document.getElementById("garStatus");if(el)el.inn
 function garStatusIdle(){garStatus(!gKey()?"Noch kein Schlüssel eingetragen.":GARMIN.lastSync?`Zuletzt ${new Date(GARMIN.lastSync).toLocaleString("de-CH",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}: ${escHtml(GARMIN.msg||"")}`:"Bereit.");}
 async function garminSync(opt){opt=opt||{};const key=gKey().trim();if(!key||G_BUSY)return false;G_BUSY=true;garStatus("Garmin wird geladen …");
   const end=gToday();const have=Object.keys(GARMIN.nights).sort();const back=+(document.getElementById("garDays")||{}).value||60;
-  const start=have.length&&!opt.full?gAddDays(have[have.length-1],-3):gAddDays(end,-(back-1));
+  const upgrade=have.length&&(GARMIN.v||1)<2;
+  const start=upgrade?have[0]:have.length&&!opt.full?gAddDays(have[have.length-1],-3):gAddDays(end,-(back-1));
   const days=[];for(let k=start;k<=end;k=gAddDays(k,1))days.push(k);const probs=[];let nS=0,nH=0,nR=0;
   try{const tok=await gToken(key);
     // Schlaf je Nacht (reichste Antwort: Score, Phasen, Overnight-HRV, Ruhe-HF, Body Battery)
@@ -2193,15 +2406,15 @@ async function garminSync(opt){opt=opt||{};const key=gKey().trim();if(!key||G_BU
     // HRV-Zusammenfassung (lastNightAvg, Status) in 28-Tage-Blöcken
     for(let a=start;a<=end;a=gAddDays(a,28)){const b=gAddDays(a,27)<end?gAddDays(a,27):end;
       try{const j=await gGet(tok,`/hrv-service/hrv/daily/${a}/${b}`);gWalk(j,o=>typeof o.calendarDate==="string"&&("lastNightAvg" in o)).forEach(o=>{const v=gPos(o.lastNightAvg);if(v!=null){gPut(o.calendarDate.slice(0,10),{hrv:v,hrvStatus:o.status||""});nH++;}});}catch(e){if(probs.length<3)probs.push(e.message);}
-      try{const j=await gGet(tok,`/usersummary-service/v2/dailysummaries?startDate=${a}&endDate=${b}`);gWalk(j,o=>typeof o.calendarDate==="string"&&("restingHeartRate" in o)).forEach(o=>{const v=gPos(o.restingHeartRate);if(v!=null&&GARMIN.nights[o.calendarDate.slice(0,10)]){gPut(o.calendarDate.slice(0,10),{rhf:v});nR++;}});}catch(e){}}
+      try{const j=await gGet(tok,`/usersummary-service/v2/dailysummaries?startDate=${a}&endDate=${b}`);gWalk(j,o=>typeof o.calendarDate==="string"&&("restingHeartRate" in o)).forEach(o=>{const v=gPos(o.restingHeartRate);const dk=o.calendarDate.slice(0,10);if(v!=null&&GARMIN.nights[dk]){const mn=gPos(o.minHeartRate);gPut(dk,{rhf:v});if(GARMIN.nights[dk].hfmin==null&&mn!=null)gPut(dk,{hfmin:mn});nR++;}});}catch(e){}}
     const tot=Object.keys(GARMIN.nights).length;
-    GARMIN.msg=`${nS} Nächte geladen (${tot} gespeichert)`+(nH?`, HRV ${nH}`:"")+(probs.length?` · Hinweis: ${probs[0]}`:"");GARMIN.lastSync=Date.now();garminSave();
+    GARMIN.msg=`${nS} Nächte geladen (${tot} gespeichert)`+(nH?`, HRV ${nH}`:"")+(probs.length?` · Hinweis: ${probs[0]}`:"");GARMIN.lastSync=Date.now();GARMIN.v=2;garminSave();
     garminApply();G_BUSY=false;garStatusIdle();return true;
   }catch(e){G_BUSY=false;GARMIN.msg="Fehler: "+(e.message||e);garminSave();garStatus("Fehler: "+escHtml(e.message||e));return false;}}
 function garminApply(){if(!Object.keys(GARMIN.nights).length)return;
   if(!DATA){DATA={series:{},_points:{},fileName:"Garmin",uploadedAt:Date.now(),strength:null,polar:null,power:null,est:null};METRICS.forEach(m=>DATA._points[m.id]=[]);}
   refreshSeries();saveData();try{render();}catch(e){console.warn(e);}}
-const G_COLS=[["score","Schlaf-Score"],["dauer","Schlaf (h)"],["tief","Tiefschlaf (h)"],["rem","REM (h)"],["hrv","HRV (ms)"],["hrvStatus","HRV-Status"],["rhf","Ruhe-HF"],["atem","Atemfrequenz"],["bb","Body Battery (+)"]];
+const G_COLS=[["score","Schlaf-Score"],["dauer","Schlaf (h)"],["tief","Tiefschlaf (h)"],["rem","REM (h)"],["leicht","Leichtschlaf (h)"],["tiefp","Tiefschlaf %"],["remp","REM %"],["leichtp","Leichtschlaf %"],["hrv","HRV (ms)"],["hrvStatus","HRV-Status"],["rhf","Ruhe-HF"],["hfmin","Tiefster Puls"],["atem","Atemfrequenz"],["bb","Body Battery (+)"]];
 function garminSheet(wb){const ks=Object.keys(GARMIN.nights||{}).sort();if(!ks.length)return;const rows=[["Datum"].concat(G_COLS.map(c=>c[1]))];
   ks.forEach(k=>{const n=GARMIN.nights[k];rows.push([k].concat(G_COLS.map(c=>n[c[0]]==null?"":n[c[0]])));});
   const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:12}].concat(G_COLS.map(()=>({wch:14})));XLSX.utils.book_append_sheet(wb,ws,"Garmin-Schlaf");}
@@ -2216,20 +2429,47 @@ function wireGarmin(){const k=document.getElementById("garKey");if(!k)return;k.v
   document.getElementById("garForget").addEventListener("click",()=>{if(!confirm("Garmin-Schlüssel von diesem Gerät entfernen? Geladene Nächte bleiben."))return;k.value="";try{localStorage.removeItem("signalpult.garminKey");localStorage.removeItem("signalpult.garminTok");}catch(_){}garStatusIdle();});
   garStatusIdle();
   if(gKey()&&Date.now()-(GARMIN.lastSync||0)>2*3600e3)setTimeout(()=>garminSync({quiet:true}),1500);}
+/* ---- Zugänge (Garmin-Schlüssel, Apps-Script-URL + Geheimnis) als Datei – optional verschlüsselt ---- */
+const CRED_KEYS={garminKey:"signalpult.garminKey",gasUrl:"signalpult.gasUrl",gasKey:"signalpult.gasKey"};
+const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function credKey(pw,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);}
+function credStatus(t){const el=document.getElementById("credStatus");if(el)el.textContent=t;}
+async function credSave(){const v={};Object.keys(CRED_KEYS).forEach(k=>{try{const x=localStorage.getItem(CRED_KEYS[k]);if(x)v[k]=x;}catch(_){}});
+  if(!Object.keys(v).length){credStatus("Noch keine Zugänge eingetragen.");return;}
+  const pw=prompt("Passwort für die Datei (leer lassen = unverschlüsselt):","");if(pw===null)return;
+  let out={app:"Signalpult",kind:"zugaenge",schema:1,savedAt:new Date().toISOString()};
+  if(pw){if(!(window.crypto&&crypto.subtle)){credStatus("Verschlüsseln geht hier nicht – bitte ohne Passwort oder in der App.");return;}
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await credKey(pw,salt);
+    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(v)));out.enc={alg:"AES-GCM/PBKDF2-SHA256",iter:250000,salt:b64e(salt),iv:b64e(iv),data:b64e(ct)};}
+  else out.values=v;
+  downloadBlob(JSON.stringify(out,null,2),"signalpult-zugaenge.json","application/json");credStatus(`${Object.keys(v).length} Zugang/Zugänge gesichert${pw?" (verschlüsselt)":""} – Datei in Drive ablegen.`);}
+async function credLoadFile(f){try{const j=JSON.parse(await f.text());if(!j||j.kind!=="zugaenge")throw new Error("Das ist keine Zugänge-Datei der Planung.");let v=j.values;
+    if(j.enc){const pw=prompt("Passwort der Zugänge-Datei:","");if(pw===null)return;try{const key=await credKey(pw,b64d(j.enc.salt));v=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(j.enc.iv)},key,b64d(j.enc.data))));}catch(_){throw new Error("Passwort falsch.");}}
+    let n=0;Object.keys(CRED_KEYS).forEach(k=>{if(v&&v[k]){try{localStorage.setItem(CRED_KEYS[k],v[k]);n++;}catch(_){}}});try{localStorage.removeItem("signalpult.garminTok");}catch(_){}
+    const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||"";};set("garKey",v.garminKey);set("gasUrl",v.gasUrl);set("gasKey",v.gasKey);
+    gasStatusIdle();garStatusIdle();credStatus(`${n} Zugang/Zugänge geladen.`);if(gKey())garminSync({full:!Object.keys(GARMIN.nights).length});
+  }catch(e){credStatus("Fehler: "+(e.message||e));}}
+document.getElementById("credSave").addEventListener("click",()=>credSave());
+document.getElementById("credLoad").addEventListener("click",()=>document.getElementById("credInput").click());
+document.getElementById("credInput").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)credLoadFile(f);});
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest('[data-act="powerImport"]');if(t){e.preventDefault();document.getElementById("powerInput").click();}});
+document.getElementById("powerInput").addEventListener("change",e=>{const fs=[...(e.target.files||[])];e.target.value="";if(fs.length)importPowerFiles(fs);});
 /* ---- Planung ↔ Planungsmappe ---- */
-const PLAN_SHEETS=["Übersicht","Gesamt","Ziele","Klettern","Velo","Kickbox","Kraft","Makroplan","Makro-Phasen","Ausdauer-Plan","Ausdauer","Velo-Leistung","Load-Recovery","Balance","Balance-Tags","Erholung","Phasen","Skala","Kraft-Übungen","Einstellungen","Garmin-Schlaf"];
+const PLAN_SHEETS=["Übersicht","Gesamt","Ziele","Klettern","Velo","Kickbox","Kraft","Makroplan","Makro-Phasen","Ausdauer-Plan","Ausdauer","Velo-Leistung","Load-Recovery","Balance","Balance-Tags","Erholung","Phasen","Skala","Kraft-Übungen","Einstellungen","Garmin-Schlaf","Powermeter-Fahrten","Session-Rückblick"];
 const PLAN_LINK={
   key:"planung", ownFirst:true, saveDelay:4000,
   slots:[{id:"mappe",label:"Planungsmappe",write:true,suggest:"planungsmappe.xlsx",help:"Gemeinsame Datei aller drei Apps. Die Planung schreibt Plan, Phasen, Texte und Auswertung hinein und liest Tracking-Daten und Ziel-Notizen daraus."},
-         {id:"polar",label:"Trainingsdatei (Apps Script)",write:false,help:"training-daten.json bzw. polar-all.json aus deinem Apps Script: Recovery (Nightly Recharge, Schlaf), Polar-Trainings, Sprung und Velo-Leistung — alles aus dieser einen Datei. Wird beim Öffnen neu gelesen, sobald sie sich geändert hat."}],
+         {id:"polar",label:"Trainingsdatei (Apps Script)",write:false,help:"training-daten.json bzw. polar-all.json aus deinem Apps Script: Recovery (Nightly Recharge, Schlaf), Polar-Trainings, Sprung und Velo-Leistung — alles aus dieser einen Datei. Wird beim Öffnen neu gelesen, sobald sie sich geändert hat."},
+         {id:"power",label:"Powermeter-Sync-Datei",write:false,help:"Die feste Sync-Datei deiner Power-App (z. B. trainingslog.csv in Drive): eine Zeile je Einheit mit Ø, NP, Spitze und TSS. Wird beim Öffnen neu gelesen, sobald die Power-App eine Einheit angehängt hat."}],
   ownSheets:()=>{try{const n=buildMappeWb().SheetNames;return Array.from(new Set(PLAN_SHEETS.concat(n)));}catch(e){return PLAN_SHEETS;}},
   buildOwn:()=>buildMappeWb(),
-  readsSheets:()=>["Sessions","Kraft-Sätze","Kraft-Katalog","Kraft-Einträge","Kraftmessung","Sprung","Gewicht","Griffkraft","Ziele-Notizen"],
+  readsSheets:()=>["Sessions","Technik-Reflexion","Kraft-Sätze","Kraft-Katalog","Kraft-Einträge","Kraftmessung","Sprung","Gewicht","Griffkraft","Ziele-Notizen"],
   importOwn:wb=>{importMappeWb(wb,true);planDirty=false;},
   consume:wb=>{const sn=wb.SheetNames;if(!["Sessions","Kraft-Sätze","Kraftmessung","Sprung","Ziele-Notizen"].some(n=>sn.includes(n)))return "";
     LAST_NOTE_STATS=null;applyTrainingWb(wb,"Planungsmappe");const ns=LAST_NOTE_STATS;render();
     return "Tracking-Daten übernommen"+(ns&&(ns.taken||ns.conflict)?` · ${ns.taken} Notiz(en)`+(ns.conflict?`, ${ns.conflict} angehängt`:""):"");},
-  consumeInput:(slot,wb,name)=>{if(slot!=="polar")return "";if(wb.__json!==undefined){const tw=anyJsonToWb(wb.__json);if(!tw)throw new Error("Diese Datei ist weder die Trainingsdatei noch ein Polar-Export.");wb=tw;}
+  consumeInput:(slot,wb,name)=>{if(slot==="power")return consumePowerSync(wb,name);if(slot!=="polar")return "";if(wb.__json!==undefined){const tw=anyJsonToWb(wb.__json);if(!tw)throw new Error("Diese Datei ist weder die Trainingsdatei noch ein Polar-Export.");wb=tw;}
     applyTrainingWb(wb,name);render();const parts=[];const P=DATA&&DATA._points||{};
     if(polarSessions().length)parts.push(polarSessions().length+" Trainings");if((P.hrv||[]).length)parts.push((P.hrv||[]).length+" Nächte");if((P.jump||[]).length)parts.push("Sprung");if(DATA&&DATA.power&&DATA.power.length)parts.push(DATA.power.length+" Velo-Leistung");
     return "Trainingsdatei gelesen: "+parts.join(", ");},

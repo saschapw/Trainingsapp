@@ -618,7 +618,11 @@ function parsePlanWb(wb,fileName){
       for(let i=h+1;i<K.length;i++){const c=catKey(K[i][ci]);if(c==="other")continue;push(K[i][wi],"kraft_"+c,"vol",K[i][vp],vn>=0?K[i][vn]:"");push(K[i][wi],"kraft_"+c,"int",K[i][ip],inn>=0?K[i][inn]:"");}}}}
   const balScale=[];const sk=aoa("Skala");if(sk){const h=findHdr(sk,"Bezeichnung");if(h>=0){const bi=col(sk[h],"Bezeichnung");for(let i=h+1;i<sk.length;i++){const l=String(sk[i][bi]||"").trim();if(l)balScale.push(l);}}}
   if(!rows.length&&!Object.keys(colors).length)throw new Error("Keine Plan-Daten gefunden. Erwartet wird die Mappe der Planungs-App (signalpult-mappe.xlsx).");
-  return {rows,colors,balScale,file:fileName,loadedAt:Date.now()};}
+  /* „Daraus für das Training“ aus dem Rückblick der Planung */
+  const reviews=[];const RV=wb.Sheets["Session-Rückblick"]?XLSX.utils.sheet_to_json(wb.Sheets["Session-Rückblick"],{raw:false,defval:""}):[];
+  RV.forEach(r=>{const t=String(r["Daraus für das Training"]||"").trim();const key=String(r["Bereich-Key"]||"").trim();if(!t||!key)return;
+    reviews.push({key,per:String(r["Zeitraum-Art"]||""),label:String(r["Bezeichnung"]||r["Zeitraum"]||""),from:toISODate(r["Von"])||"",to:toISODate(r["Bis"])||"",text:t});});
+  return {rows,colors,balScale,reviews,file:fileName,loadedAt:Date.now()};}
 
 /* Sprungsensor (Blatt „All“) — Aggregation wie im Training Monitor */
 function parseJumpWb(wb,fn){
@@ -935,10 +939,24 @@ function tagSettings_(sp){const G=tagGroups_(sp);
     <div class="chips" style="margin-top:6px">${g.tags.slice().sort((a,b)=>(!!a.old)-(!!b.old)).map(t=>`<span class="tagpill${t.old?" old":""}"><button class="ftag" data-act="tagEdit" data-sp="${sp}" data-g="${g.id}" data-t="${esc(t.name)}">#${esc(t.name)} <small>I ${t.i||"–"} · V ${t.v||"–"}${t.old?" · alt":""}</small></button><button class="x" data-act="tagDel" data-sp="${sp}" data-g="${g.id}" data-t="${esc(t.name)}" aria-label="Tag entfernen">×</button></span>`).join("")}<button class="ftag add" data-act="tagAdd" data-sp="${sp}" data-g="${g.id}">+ Tag</button></div></div>`).join("")
     +`<button class="btn small ghost" style="margin-top:6px" data-act="tgAdd" data-sp="${sp}">+ Gruppe</button>`;}
 function sessFormQuestions_(sp,editing){if(editing&&editing.technique&&editing.technique.length)return editing.technique.map(t=>({id:t.qid,q:t.q}));return sessReflectionSet_(sp);}
+/* Sessions ▸ „Aus der Planung“: Phase und Notizen der Planung für diese Woche + letzter Vorsatz aus dem Rückblick */
+const SESS_AREA={climb:"klettern",kick:"kickbox"};
+function planBoxSess(sp,date){const wk=weekKey(date||today());const area=SESS_AREA[sp];
+  if(!GOALS)return `<div class="card" style="border-left:4px solid var(--line-strong)"><div class="hint" style="margin:0">Aus der Planung: noch kein Plan geladen (Mehr ▸ Plan laden). Dann siehst du hier Phase, Notizen und deinen Vorsatz aus dem Rückblick.</div></div>`;
+  const ov=planRow(wk,"gesamt","all");const rows=[];
+  rows.push(`<div class="row" style="gap:8px;flex-wrap:wrap"><span class="hint" style="margin:0;min-width:74px">Gesamt</span>${phaseChip(ov.phase)}${planRow(wk,"gesamt","makro").phase?`<span class="hint" style="margin:0">Makro: <b>${esc(planRow(wk,"gesamt","makro").phase)}</b></span>`:""}</div>`);
+  const gt=noteText(wk,"gesamt","all");if(gt)rows.push(`<div style="white-space:pre-wrap;font-size:13.5px">${esc(gt)}</div>`);
+  if(area){const v=planRow(wk,area,"vol"),i=planRow(wk,area,"int"),mk=planRow(wk,area,"makro");
+    rows.push(`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><span class="hint" style="margin:0;min-width:74px">${esc(areaLabel(area))}</span><span class="hint" style="margin:0">Vol</span>${phaseChip(v.phase)}<span class="hint" style="margin:0">Int</span>${phaseChip(i.phase)}${mk.phase?`<span class="hint" style="margin:0">Makro: <b>${esc(mk.phase)}</b></span>`:""}</div>`);
+    [["vol","Volumen"],["int","Intensität"]].forEach(([d,l])=>{const t=noteText(wk,area,d);if(t)rows.push(`<div style="font-size:13.5px"><span class="hint" style="margin:0">${l}:</span> <span style="white-space:pre-wrap">${esc(t)}</span></div>`);});
+    const rv=(GOALS.reviews||[]).filter(r=>r.key===area&&(!r.from||r.from<=today())).sort((a,b)=>(b.to||b.from||"").localeCompare(a.to||a.from||""))[0];
+    if(rv)rows.push(`<div style="margin-top:6px;padding:8px 10px;border-radius:9px;background:var(--recovery-soft)"><div style="font-weight:700;font-size:12.5px;color:var(--recovery)">Vorsatz aus dem Rückblick · ${esc(rv.label)}</div><div style="white-space:pre-wrap;font-size:13.5px">${esc(rv.text)}</div></div>`);}
+  return `<div class="card stack" style="border-left:4px solid var(--recovery);gap:6px"><div class="row"><h3 class="grow" style="margin:0;font-size:15px">Aus der Planung · KW ${isoWeekNo(wk)}</h3><button class="linkbtn" data-act="tab" data-v="woche" style="font-size:12.5px">Notizen bearbeiten</button></div>${rows.join("")}</div>`;}
 function viewSessions(){
   const sp=UI.sess;let h=`<div class="viewhead"><h2>Sessions</h2><div class="sub">Einzelne Einheit mit Intensität, Volumen, Technik-Reflexion und Fokus.</div></div>`+subtabs(SESS_SPORTS,sp,"sessTab");
   let editing=sessEditId?S.sessions.find(x=>x.id===sessEditId):null;if(editing&&editing.sport!==sp){editing=null;sessResetForm_();}
   if(!editing&&sessEdSport!==sp){sessEdInt=null;sessEdVol=null;sessEdFocus=[];sessShowNew=false;}sessEdSport=sp;
+  h+=planBoxSess(sp,editing?editing.date:null);
   if(!editing&&!sessShowNew){h+=`<div class="card"><h3>${sportLabel(sp)}</h3><p class="hint" style="margin:0 0 10px">Neue Einheit erfassen oder unten eine bestehende bearbeiten.</p><button class="btn primary block" data-act="sessNew">+ Neu erfassen</button></div>`;return h+sessHistory_(sp);}
   const qs=sessFormQuestions_(sp,editing);
   h+=`<div class="card stack"><h3>${sportLabel(sp)} — ${editing?"Session bearbeiten":"neue Session"}</h3>
@@ -1826,7 +1844,7 @@ const TRACK_LINK={
   slots:[{id:"mappe",label:"Planungsmappe",write:true,suggest:"planungsmappe.xlsx",help:"Gemeinsame Datei aller drei Apps. Tracking schreibt hier Sessions, Kraft, Messungen, Gewicht, Wochen-Check und deine Ziel-Notizen hinein und liest die Wochenziele der Planung."},
          {id:"sensor",label:"Trainingsdatei (Sprung & Griffkraft)",write:false,help:"Am einfachsten dieselbe training-daten.json bzw. polar-all.json aus deinem Apps Script wie in der Planung — die App liest daraus den Block „sprung“. Eine einzelne Sensor-Datei (Excel, CSV, JSON) geht auch. Neue Sessions kommen ohne Doubletten dazu; das Bein erkennt die App am Namen („… left leg“ / „… right leg“)."}],
   ownSheets:()=>TRACK_SHEETS,
-  readsSheets:()=>["Ziele","Phasen","Skala"],
+  readsSheets:()=>["Ziele","Phasen","Skala","Session-Rückblick"],
   buildOwn:()=>buildWorkbook(),
   importOwn:wb=>{const {state,issues}=parseTrackingWb(wb);applyLoaded(state,null);if(issues.length)console.warn(issues);},
   consume:wb=>{if(!wb.Sheets["Ziele"]&&!wb.Sheets["Phasen"])return "";try{GOALS=parsePlanWb(wb,"Planungsmappe");lsSet(LS_GOALS,GOALS);const sy=reconcileNotes();return "Wochenziele aktualisiert"+(sy?` (${sy} Notiz(en) synchron)`:"");}catch(e){return "";}},
